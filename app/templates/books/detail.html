@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book_details.book.title }} - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.book-detail-page { }
+.book-hero {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+.book-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 20px 20px;
+    animation: float 30s linear infinite;
+}
+.book-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+.info-item {
+    background: var(--bg-secondary);
+    padding: 1rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+}
+.availability-card {
+    position: sticky;
+    top: 2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="book-detail-page">
+    <!-- Modern Book Hero -->
+    <div class="book-hero glass-effect">
+        <div style="position: relative; z-index: 2;" class="text-center">
+            <div class="btn-icon" style="background: rgba(255,255,255,0.2); width: 5rem; height: 5rem; font-size: 2rem; margin: 0 auto 1rem;">
+                <i class="fas fa-book-open"></i>
+            </div>
+            <h1 class="display-5 mb-2 animate-slide-in-top">{{ book_details.book.title }}</h1>
+            {% if book_details.book.subtitle %}
+            <p class="lead opacity-75 animate-slide-in-bottom">{{ book_details.book.subtitle }}</p>
+            {% endif %}
+            <div class="mt-4">
+                <a href="{{ url_for('books.index') }}" class="btn btn-glass">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Books
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Book Information Card -->
+            <div class="card-modern mb-4 animate-slide-in-left">
+                <h4 class="mb-4"><i class="fas fa-info-circle me-2"></i>Book Information</h4>
+                
+                <!-- Book Info Grid -->
+                <div class="book-info-grid">
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-user-edit"></i>
+                            </div>
+                            <strong>Authors</strong>
+                        </div>
+                        <p class="mb-0">{{ book_details.book.authors or 'Unknown' }}</p>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-tags"></i>
+                            </div>
+                            <strong>Category</strong>
+                        </div>
+                        <p class="mb-0">
+                            {% if book_details.book.category_name %}
+                            <span class="badge-modern badge-glass">{{ book_details.book.category_name }}</span>
+                            {% else %}
+                            <span class="text-muted">Uncategorized</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <strong>Publisher</strong>
+                        </div>
+                        <p class="mb-0">{{ book_details.book.publisher_name or 'Unknown' }}</p>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <strong>Publication Year</strong>
+                        </div>
+                        <p class="mb-0">{{ book_details.book.publication_year or 'Unknown' }}</p>
+                    </div>
+                    
+                    {% if book_details.book.isbn %}
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-barcode"></i>
+                            </div>
+                            <strong>ISBN</strong>
+                        </div>
+                        <p class="mb-0"><code class="badge-modern badge-outline">{{ book_details.book.isbn }}</code></p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if book_details.book.pages %}
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <strong>Pages</strong>
+                        </div>
+                        <p class="mb-0">{{ book_details.book.pages }} pages</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if book_details.book.location_shelf %}
+                    <div class="info-item">
+                        <div class="flex-center mb-2">
+                            <div class="btn-icon btn-glass me-2" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <strong>Location</strong>
+                        </div>
+                        <p class="mb-0">{{ book_details.book.location_shelf }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if book_details.book.description %}
+            <!-- Description Card -->
+            <div class="card-modern animate-slide-in-left" style="animation-delay: 0.2s;">
+                <h4 class="mb-3"><i class="fas fa-align-left me-2"></i>Description</h4>
+                <p class="lead">{{ book_details.book.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+    
+    <div class="col-md-4">
+        <!-- Availability Card -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Availability</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Total Copies:</strong> {{ book_details.book.total_copies }}
+                </div>
+                <div class="mb-3">
+                    <strong>Available:</strong> {{ book_details.book.available_copies }}
+                </div>
+                <div class="mb-3">
+                    <strong>Status:</strong>
+                    {% if book_details.is_available %}
+                    <span class="badge bg-success">Available</span>
+                    {% else %}
+                    <span class="badge bg-danger">Not Available</span>
+                    {% endif %}
+                </div>
+                
+                {% if book_details.active_reservations > 0 %}
+                <div class="mb-3">
+                    <strong>Active Reservations:</strong> {{ book_details.active_reservations }}
+                </div>
+                {% endif %}
+                
+                <div class="mb-3">
+                    <small class="text-muted">{{ availability_msg }}</small>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="d-grid gap-2">
+                    {% if book_details.is_available %}
+                    <form method="POST" action="{{ url_for('books.borrow', book_id=book_details.book.id) }}">
+                        {% if session.user_type not in ['admin', 'librarian'] %}
+                        <!-- Loan Duration Selection for Basic Users -->
+                        <div class="mb-3">
+                            <label for="loan_days" class="form-label"><strong>Loan Duration:</strong></label>
+                            <select class="form-control" id="loan_days" name="loan_days" required>
+                                <option value="1">1 day</option>
+                                <option value="2">2 days</option>
+                                <option value="3">3 days</option>
+                                <option value="4">4 days</option>
+                                <option value="5">5 days</option>
+                                <option value="6">6 days</option>
+                                <option value="7" selected>7 days (maximum)</option>
+                            </select>
+                            <div class="form-text">Choose how long you'd like to borrow this book (1-7 days).</div>
+                        </div>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-hand-holding"></i> Borrow This Book
+                        </button>
+                    </form>
+                    {% else %}
+                    <button type="button" class="btn btn-secondary w-100" 
+                            onclick="alert('Reservation feature coming soon!')">
+                        <i class="fas fa-clock"></i> Reserve Book
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Current Loans (if admin/librarian) -->
+        {% if session.user_type in ['admin', 'librarian'] and book_details.current_loans %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-users"></i> Current Borrowers</h5>
+            </div>
+            <div class="card-body">
+                {% for loan in book_details.current_loans %}
+                <div class="mb-3 pb-2 border-bottom">
+                    <div><strong>{{ loan.first_name }} {{ loan.last_name }}</strong></div>
+                    <div><small class="text-muted">{{ loan.email }}</small></div>
+                    <div><small>Due: {{ loan.due_date }}</small></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

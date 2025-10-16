@@ -1,0 +1,842 @@
+{% extends "base.html" %}
+
+{% block title %}Search Books - Library Management System{% endblock %}
+
+{% block content %}
+<!-- Modern Page Header -->
+<div class="modern-header glass-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div class="header-content">
+            <div class="header-icon text-primary">
+                <i class="fas fa-search"></i>
+            </div>
+            <div>
+                <h1 class="header-title mb-0">Search Books</h1>
+                <p class="header-subtitle mb-0">Find books in our library collection</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('books.index') }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-list me-1"></i>Browse All Books
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Search Form -->
+<div class="glass-card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="fas fa-sliders-h text-primary me-2"></i>
+            Advanced Search
+        </h5>
+    </div>
+    <div class="card-body">
+        <form id="searchForm" class="modern-form">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <div class="modern-form-group">
+                        <input type="text" class="form-control" id="searchQuery" 
+                               placeholder="Enter title, author, ISBN, or keywords" autocomplete="off">
+                        <label for="searchQuery" class="floating-label">
+                            <i class="fas fa-search me-1"></i>Search Term
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="modern-form-group">
+                        <select class="form-select" id="category">
+                            <option value="">All Categories</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <label for="category" class="floating-label">
+                            <i class="fas fa-tags me-1"></i>Category
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check modern-checkbox mb-2">
+                        <input class="form-check-input" type="checkbox" id="availableOnly">
+                        <label class="form-check-label" for="availableOnly">
+                            <i class="fas fa-check-circle me-1"></i>Available only
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search me-2"></i>Search
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Search Results -->
+<div id="searchResults" class="d-none">
+    <div class="glass-card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0" id="resultsTitle">
+                    <i class="fas fa-list-ul text-primary me-2"></i>
+                    Search Results
+                </h5>
+                <div class="search-filters">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="toggleGridView()">
+                        <i class="fas fa-th" id="viewToggleIcon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="resultsContainer" class="book-grid">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- No Results -->
+<div id="noResults" class="d-none">
+    <div class="glass-card">
+        <div class="card-body text-center py-5">
+            <div class="empty-state">
+                <div class="empty-icon text-muted mb-4">
+                    <i class="fas fa-search fa-4x"></i>
+                </div>
+                <h4 class="empty-title mb-3">No Results Found</h4>
+                <p class="empty-description mb-4">We couldn't find any books matching your search criteria. Try adjusting your search terms or explore our full collection.</p>
+                <div class="empty-actions">
+                    <a href="{{ url_for('books.index') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-list me-2"></i>Browse All Books
+                    </a>
+                    <button class="btn btn-outline-secondary btn-lg" onclick="clearSearch()">
+                        <i class="fas fa-redo me-2"></i>New Search
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Placeholder -->
+<div id="searchPlaceholder">
+    <div class="glass-card">
+        <div class="card-body text-center py-5">
+            <div class="welcome-state">
+                <div class="welcome-icon text-primary mb-4">
+                    <i class="fas fa-book-open fa-4x"></i>
+                </div>
+                <h4 class="welcome-title mb-3">Search Our Collection</h4>
+                <p class="welcome-description mb-4">Discover books from our extensive library collection using advanced search filters.</p>
+                
+                <div class="search-methods mt-4">
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="method-card">
+                                <div class="method-icon text-primary">
+                                    <i class="fas fa-book"></i>
+                                </div>
+                                <h6 class="method-title">By Title</h6>
+                                <p class="method-description">Search for books by their exact or partial title</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="method-card">
+                                <div class="method-icon text-success">
+                                    <i class="fas fa-user-edit"></i>
+                                </div>
+                                <h6 class="method-title">By Author</h6>
+                                <p class="method-description">Find all books by a specific author</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="method-card">
+                                <div class="method-icon text-warning">
+                                    <i class="fas fa-barcode"></i>
+                                </div>
+                                <h6 class="method-title">By ISBN</h6>
+                                <p class="method-description">Search using the book's unique ISBN</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="method-card">
+                                <div class="method-icon text-info">
+                                    <i class="fas fa-tags"></i>
+                                </div>
+                                <h6 class="method-title">By Category</h6>
+                                <p class="method-description">Browse books within specific subject areas</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Modern search functionality
+let isGridView = true;
+let searchResults = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSearchForm();
+    setupSearchEnhancements();
+});
+
+function initializeSearchForm() {
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchQuery');
+    
+    // Initialize floating labels
+    initializeFloatingLabels();
+    
+    // Enhanced form submission
+    searchForm.addEventListener('submit', handleSearch);
+    
+    // Real-time search suggestions (debounced)
+    let searchTimeout;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            if (this.value.length >= 2) {
+                // Could add search suggestions here
+            }
+        }, 300);
+    });
+    
+    // Enter key support
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            searchForm.dispatchEvent(new Event('submit'));
+        }
+    });
+}
+
+function initializeFloatingLabels() {
+    const inputs = document.querySelectorAll('.modern-form-group input, .modern-form-group select');
+    inputs.forEach(input => {
+        if (input.value) {
+            input.classList.add('has-value');
+        }
+        
+        input.addEventListener('input', function() {
+            if (this.value) {
+                this.classList.add('has-value');
+            } else {
+                this.classList.remove('has-value');
+            }
+        });
+        
+        input.addEventListener('focus', function() {
+            this.classList.add('focused');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.classList.remove('focused');
+        });
+    });
+}
+
+async function handleSearch(e) {
+    e.preventDefault();
+    
+    const query = document.getElementById('searchQuery').value.trim();
+    const category = document.getElementById('category').value;
+    const availableOnly = document.getElementById('availableOnly').checked;
+    
+    if (!query) {
+        showFormError('searchQuery', 'Please enter a search term.');
+        return;
+    }
+    
+    // Show loading state
+    showLoadingState();
+    
+    try {
+        // Build API URL
+        let apiUrl = `/books/api/search?q=${encodeURIComponent(query)}`;
+        if (category) apiUrl += `&category=${category}`;
+        if (availableOnly) apiUrl += `&available_only=true`;
+        
+        const response = await fetch(apiUrl);
+        const data = await response.json();
+        
+        if (data.error) {
+            throw new Error(data.error);
+        }
+        
+        searchResults = data.books || [];
+        displaySearchResults(searchResults, query);
+        
+    } catch (error) {
+        console.error('Search error:', error);
+        showSearchError(error.message);
+    }
+}
+
+function showFormError(fieldId, message) {
+    const field = document.getElementById(fieldId);
+    const formGroup = field.closest('.modern-form-group');
+    
+    field.classList.add('is-invalid');
+    
+    // Show error feedback
+    let feedback = formGroup.querySelector('.invalid-feedback');
+    if (!feedback) {
+        feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+        formGroup.appendChild(feedback);
+    }
+    feedback.textContent = message;
+    
+    field.focus();
+    
+    // Remove error on input
+    field.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+    }, { once: true });
+}
+
+function showLoadingState() {
+    const resultsContainer = document.getElementById('resultsContainer');
+    const searchResults = document.getElementById('searchResults');
+    const searchPlaceholder = document.getElementById('searchPlaceholder');
+    const noResults = document.getElementById('noResults');
+    
+    searchPlaceholder.classList.add('d-none');
+    searchResults.classList.remove('d-none');
+    noResults.classList.add('d-none');
+    
+    resultsContainer.innerHTML = `
+        <div class="loading-state text-center py-5">
+            <div class="loading-spinner mb-3">
+                <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+            </div>
+            <h5 class="loading-text">Searching...</h5>
+            <p class="text-muted">Please wait while we find books for you</p>
+        </div>
+    `;
+}
+
+function showSearchError(message) {
+    const resultsContainer = document.getElementById('resultsContainer');
+    resultsContainer.innerHTML = `
+        <div class="error-state text-center py-5">
+            <div class="error-icon text-danger mb-3">
+                <i class="fas fa-exclamation-triangle fa-3x"></i>
+            </div>
+            <h5 class="error-title">Search Failed</h5>
+            <p class="error-message text-muted">${message}</p>
+            <button class="btn btn-outline-primary" onclick="clearSearch()">
+                <i class="fas fa-redo me-2"></i>Try Again
+            </button>
+        </div>
+    `;
+}
+
+function displaySearchResults(books, query) {
+    const resultsContainer = document.getElementById('resultsContainer');
+    const resultsTitle = document.getElementById('resultsTitle');
+    const searchResultsDiv = document.getElementById('searchResults');
+    const noResults = document.getElementById('noResults');
+    const searchPlaceholder = document.getElementById('searchPlaceholder');
+    
+    searchPlaceholder.classList.add('d-none');
+    
+    if (books.length === 0) {
+        searchResultsDiv.classList.add('d-none');
+        noResults.classList.remove('d-none');
+        return;
+    }
+    
+    searchResultsDiv.classList.remove('d-none');
+    noResults.classList.add('d-none');
+    
+    resultsTitle.innerHTML = `
+        <i class="fas fa-search-plus text-primary me-2"></i>
+        Found ${books.length} result${books.length !== 1 ? 's' : ''} for "<em>${escapeHtml(query)}</em>"
+    `;
+    
+    resultsContainer.className = isGridView ? 'book-grid' : 'book-list';
+    
+    if (isGridView) {
+        displayGridResults(books);
+    } else {
+        displayListResults(books);
+    }
+}
+
+function displayGridResults(books) {
+    const resultsContainer = document.getElementById('resultsContainer');
+    resultsContainer.innerHTML = books.map(book => `
+        <div class="book-card-wrapper">
+            <div class="book-card glass-effect">
+                <div class="book-info">
+                    <h6 class="book-title">${escapeHtml(book.title)}</h6>
+                    ${book.subtitle ? `<p class="book-subtitle text-muted">${escapeHtml(book.subtitle)}</p>` : ''}
+                    ${book.authors ? `<p class="book-author"><i class="fas fa-user-edit me-1"></i>${escapeHtml(book.authors)}</p>` : ''}
+                    ${book.category_name ? `<div class="book-category"><span class="category-badge">${escapeHtml(book.category_name)}</span></div>` : ''}
+                    ${book.isbn ? `<p class="book-isbn"><i class="fas fa-barcode me-1"></i>${escapeHtml(book.isbn)}</p>` : ''}
+                </div>
+                
+                <div class="book-status">
+                    ${book.available_copies > 0 ? 
+                        `<span class="availability-badge available"><i class="fas fa-check-circle me-1"></i>Available (${book.available_copies})</span>` : 
+                        `<span class="availability-badge unavailable"><i class="fas fa-times-circle me-1"></i>Not Available</span>`
+                    }
+                </div>
+                
+                <div class="book-actions">
+                    <a href="/books/${book.id}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye me-1"></i>View
+                    </a>
+                    ${book.available_copies > 0 ? 
+                        `<button onclick="borrowBook(${book.id}, '${escapeHtml(book.title)}')" class="btn btn-primary btn-sm">
+                            <i class="fas fa-book me-1"></i>Borrow
+                        </button>` : 
+                        `<button onclick="reserveBook(${book.id}, '${escapeHtml(book.title)}')" class="btn btn-secondary btn-sm" disabled>
+                            <i class="fas fa-clock me-1"></i>Reserve
+                        </button>`
+                    }
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function displayListResults(books) {
+    const resultsContainer = document.getElementById('resultsContainer');
+    resultsContainer.innerHTML = books.map(book => `
+        <div class="book-list-item glass-effect">
+            <div class="book-list-info">
+                <h6 class="book-list-title">${escapeHtml(book.title)}</h6>
+                <div class="book-list-meta">
+                    ${book.authors ? `<span class="book-list-author"><i class="fas fa-user-edit me-1"></i>${escapeHtml(book.authors)}</span>` : ''}
+                    ${book.category_name ? `<span class="book-list-category"><i class="fas fa-tags me-1"></i>${escapeHtml(book.category_name)}</span>` : ''}
+                    ${book.isbn ? `<span class="book-list-isbn"><i class="fas fa-barcode me-1"></i>${escapeHtml(book.isbn)}</span>` : ''}
+                </div>
+            </div>
+            <div class="book-list-status">
+                ${book.available_copies > 0 ? 
+                    `<span class="availability-badge available"><i class="fas fa-check-circle me-1"></i>Available (${book.available_copies})</span>` : 
+                    `<span class="availability-badge unavailable"><i class="fas fa-times-circle me-1"></i>Not Available</span>`
+                }
+            </div>
+            <div class="book-list-actions">
+                <a href="/books/${book.id}" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-eye me-1"></i>View
+                </a>
+                ${book.available_copies > 0 ? 
+                    `<button onclick="borrowBook(${book.id}, '${escapeHtml(book.title)}')" class="btn btn-primary btn-sm">
+                        <i class="fas fa-book me-1"></i>Borrow
+                    </button>` : 
+                    `<button onclick="reserveBook(${book.id}, '${escapeHtml(book.title)}')" class="btn btn-secondary btn-sm" disabled>
+                        <i class="fas fa-clock me-1"></i>Reserve
+                    </button>`
+                }
+            </div>
+        </div>
+    `).join('');
+}
+
+// Utility functions
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text || '';
+    return div.innerHTML;
+}
+
+function toggleGridView() {
+    const icon = document.getElementById('viewToggleIcon');
+    const resultsContainer = document.getElementById('resultsContainer');
+    
+    isGridView = !isGridView;
+    
+    if (isGridView) {
+        icon.className = 'fas fa-list';
+        resultsContainer.className = 'book-grid';
+    } else {
+        icon.className = 'fas fa-th';
+        resultsContainer.className = 'book-list';
+    }
+    
+    // Re-display current results with new view
+    if (searchResults.length > 0) {
+        if (isGridView) {
+            displayGridResults(searchResults);
+        } else {
+            displayListResults(searchResults);
+        }
+    }
+}
+
+function clearSearch() {
+    document.getElementById('searchQuery').value = '';
+    document.getElementById('category').value = '';
+    document.getElementById('availableOnly').checked = false;
+    
+    // Reset floating labels
+    document.querySelectorAll('.modern-form-group input, .modern-form-group select').forEach(input => {
+        input.classList.remove('has-value', 'focused');
+    });
+    
+    // Show placeholder
+    document.getElementById('searchPlaceholder').classList.remove('d-none');
+    document.getElementById('searchResults').classList.add('d-none');
+    document.getElementById('noResults').classList.add('d-none');
+    
+    // Focus search input
+    document.getElementById('searchQuery').focus();
+}
+
+function setupSearchEnhancements() {
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + K to focus search
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            document.getElementById('searchQuery').focus();
+        }
+        
+        // Escape to clear search
+        if (e.key === 'Escape') {
+            const searchInput = document.getElementById('searchQuery');
+            if (document.activeElement === searchInput) {
+                clearSearch();
+            }
+        }
+    });
+}
+
+// Enhanced book actions
+function borrowBook(bookId, bookTitle) {
+    if (confirm(`Do you want to borrow "${bookTitle}"?`)) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/books/borrow/${bookId}`;
+        form.style.display = 'none';
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+
+function reserveBook(bookId, bookTitle) {
+    // For now, just show a message
+    alert(`Reservation feature for "${bookTitle}" coming soon!`);
+}
+</script>
+
+<style>
+/* Modern Search Interface Styles */
+.book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+    padding: 0;
+}
+
+.book-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0;
+}
+
+.book-card {
+    background: var(--card-bg);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+    border: 1px solid var(--border-color);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.book-info {
+    flex: 1;
+    margin-bottom: 1rem;
+}
+
+.book-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+    line-height: 1.3;
+}
+
+.book-subtitle {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+.book-author {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.book-category {
+    margin-bottom: 0.75rem;
+}
+
+.category-badge {
+    background: var(--primary-color);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--border-radius);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.book-isbn {
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0;
+}
+
+.book-status {
+    margin-bottom: 1rem;
+}
+
+.availability-badge {
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--border-radius);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.availability-badge.available {
+    background: var(--success-color);
+    color: white;
+}
+
+.availability-badge.unavailable {
+    background: var(--danger-color);
+    color: white;
+}
+
+.book-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+/* List View Styles */
+.book-list-item {
+    background: var(--card-bg);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.book-list-item:hover {
+    transform: translateX(5px);
+    box-shadow: var(--shadow-md);
+}
+
+.book-list-info {
+    flex: 1;
+}
+
+.book-list-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.book-list-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.book-list-status {
+    flex-shrink: 0;
+    margin-right: 1rem;
+}
+
+.book-list-actions {
+    flex-shrink: 0;
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Search Method Cards */
+.method-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    padding: 2rem 1rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.method-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-color);
+}
+
+.method-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+}
+
+.method-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.method-description {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Loading and Error States */
+.loading-state,
+.error-state {
+    animation: fadeIn 0.3s ease-in;
+}
+
+.loading-spinner {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.error-icon {
+    animation: shake 0.5s ease-in-out;
+}
+
+/* Welcome State */
+.welcome-state {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.welcome-icon {
+    opacity: 0.8;
+}
+
+.welcome-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.welcome-description {
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+/* Empty State */
+.empty-state {
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.empty-icon {
+    opacity: 0.6;
+}
+
+.empty-title {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.empty-description {
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.empty-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .book-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .book-list-item {
+        flex-direction: column;
+        text-align: center;
+        gap: 1rem;
+    }
+    
+    .book-list-meta {
+        justify-content: center;
+    }
+    
+    .book-list-actions {
+        justify-content: center;
+    }
+    
+    .method-card {
+        padding: 1.5rem 1rem;
+    }
+    
+    .empty-actions {
+        flex-direction: column;
+        align-items: center;
+    }
+}
+
+@media (max-width: 576px) {
+    .search-methods .row {
+        --bs-gutter-x: 0.5rem;
+    }
+    
+    .method-card {
+        padding: 1rem;
+    }
+    
+    .method-icon {
+        font-size: 2rem;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,387 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Library Management System{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.admin-dashboard { }
+.dashboard-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+.dashboard-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    animation: float 20s linear infinite;
+}
+.dashboard-welcome {
+    position: relative;
+    z-index: 2;
+}
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 1rem 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <!-- Modern Dashboard Header -->
+    <div class="dashboard-header glass-effect">
+        <div class="dashboard-welcome">
+            <h1 class="display-4 mb-3 animate-slide-in-top">
+                <i class="fas fa-tachometer-alt me-3"></i>Admin Dashboard
+            </h1>
+            <p class="lead animate-slide-in-bottom">Welcome back! Here's what's happening in your library.</p>
+        </div>
+    </div>
+
+    <!-- Modern Statistics Cards -->
+    <div class="grid-auto-fit mb-5">
+        <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.1s;">
+            <div class="stats-icon">
+                <i class="fas fa-book"></i>
+            </div>
+            <div class="stats-number">{{ stats.total_books }}</div>
+            <div class="stats-label">Total Books</div>
+            <div class="progress-modern mt-3">
+                <div class="progress-bar" style="width: 85%;"></div>
+            </div>
+        </div>
+        
+        <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.2s;">
+            <div class="stats-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stats-number">{{ stats.total_users }}</div>
+            <div class="stats-label">Total Users</div>
+            <div class="progress-modern mt-3">
+                <div class="progress-bar" style="width: 75%;"></div>
+            </div>
+        </div>
+        
+        <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.3s;">
+            <div class="stats-icon">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <div class="stats-number">{{ stats.active_loans }}</div>
+            <div class="stats-label">Active Loans</div>
+            <div class="progress-modern mt-3">
+                <div class="progress-bar" style="width: 65%;"></div>
+            </div>
+        </div>
+        
+        <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.4s;">
+            <div class="stats-icon pulse">
+                <i class="fas fa-exclamation-triangle" style="color: var(--warning-color);"></i>
+            </div>
+            <div class="stats-number">{{ stats.overdue_loans }}</div>
+            <div class="stats-label">Overdue Loans</div>
+            <div class="progress-modern mt-3">
+                <div class="progress-bar" style="width: {{ (stats.overdue_loans / (stats.active_loans or 1) * 100)|int }}%; background: var(--gradient-warm);"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Data Visualization Row -->
+    <div class="row mb-5">
+        <div class="col-lg-8">
+            <div class="card-modern hover-lift">
+                <h5 class="mb-4 flex-between">
+                    <span><i class="fas fa-chart-line me-2"></i>Library Activity</span>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-modern btn-sm active" data-period="7">7D</button>
+                        <button type="button" class="btn btn-outline-modern btn-sm" data-period="30">30D</button>
+                        <button type="button" class="btn btn-outline-modern btn-sm" data-period="90">90D</button>
+                    </div>
+                </h5>
+                <div class="chart-container">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card-modern hover-lift">
+                <h5 class="mb-4"><i class="fas fa-chart-pie me-2"></i>Book Categories</h5>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modern Quick Actions -->
+    <div class="card-modern mb-5 animate-slide-in-right">
+        <h5 class="mb-4"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+        <div class="row g-3">
+            <div class="col-md-3 col-sm-6">
+                <a href="{{ url_for('books.add_book') }}" class="btn btn-modern btn-gradient w-100 h-100 d-flex flex-column align-items-center justify-content-center hover-lift" 
+                   style="min-height: 120px; padding: 1.5rem;">
+                    <i class="fas fa-plus mb-2" style="font-size: 1.5rem;"></i>
+                    <span class="fw-bold">Add Book</span>
+                    <small class="text-center mt-1 opacity-75">Add new books to library</small>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <a href="{{ url_for('admin.manage_users') }}" class="btn btn-modern btn-outline-modern w-100 h-100 d-flex flex-column align-items-center justify-content-center hover-lift" 
+                   style="min-height: 120px; padding: 1.5rem;">
+                    <i class="fas fa-users-cog mb-2" style="font-size: 1.5rem;"></i>
+                    <span class="fw-bold">Manage Users</span>
+                    <small class="text-center mt-1 opacity-75">User account management</small>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <a href="{{ url_for('admin.blocked_users') }}" class="btn btn-modern btn-glass w-100 h-100 d-flex flex-column align-items-center justify-content-center hover-lift" 
+                   style="min-height: 120px; padding: 1.5rem;">
+                    <i class="fas fa-user-times mb-2" style="font-size: 1.5rem;"></i>
+                    <span class="fw-bold">Blocked Users</span>
+                    <small class="text-center mt-1 opacity-75">View blocked accounts</small>
+                </a>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <a href="{{ url_for('books.manage') }}" class="btn btn-modern btn-outline-modern w-100 h-100 d-flex flex-column align-items-center justify-content-center hover-lift" 
+                   style="min-height: 120px; padding: 1.5rem;">
+                    <i class="fas fa-cogs mb-2" style="font-size: 1.5rem;"></i>
+                    <span class="fw-bold">Manage Books</span>
+                    <small class="text-center mt-1 opacity-75">Book inventory control</small>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modern Recent Loans -->
+    <div class="card-modern animate-slide-in-bottom">
+        <div class="flex-between mb-4">
+            <h5><i class="fas fa-history me-2"></i>Recent Loans</h5>
+            {% if pagination and pagination.total > 0 %}
+            <div class="badge-modern">
+                Showing {{ (pagination.page - 1) * pagination.per_page + 1 }} to 
+                {{ [pagination.page * pagination.per_page, pagination.total]|min }} of 
+                {{ pagination.total }} loans
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if recent_loans %}
+        <div class="table-responsive">
+            <table class="table table-modern">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-book me-2"></i>Book</th>
+                        <th><i class="fas fa-user me-2"></i>Borrower</th>
+                        <th><i class="fas fa-calendar me-2"></i>Loan Date</th>
+                        <th><i class="fas fa-calendar-alt me-2"></i>Due Date</th>
+                        <th><i class="fas fa-info-circle me-2"></i>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in recent_loans %}
+                    <tr class="hover-lift">
+                        <td>
+                            <div class="flex-column">
+                                <strong>{{ loan.title }}</strong>
+                                <small class="text-muted">ID: #{{ loop.index }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="flex-center">
+                                <div class="btn-icon btn-glass me-2">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <div>{{ loan.first_name }} {{ loan.last_name }}</div>
+                                    <small class="text-muted">Member</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="flex-column">
+                                <strong>{{ loan.loan_date }}</strong>
+                                <small class="text-muted">Issued</small>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="flex-column">
+                                <strong>{{ loan.due_date }}</strong>
+                                <small class="text-muted">Due</small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge-modern badge-{% if loan.status == 'active' %}glass{% elif loan.status == 'overdue' %}outline{% else %}glass{% endif %} 
+                                  {% if loan.status == 'overdue' %}pulse{% endif %}">
+                                <i class="fas fa-{% if loan.status == 'active' %}check-circle{% elif loan.status == 'overdue' %}exclamation-triangle{% else %}clock{% endif %} me-1"></i>
+                                {{ loan.status.title() }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Modern Pagination -->
+        {% if pagination and pagination.total_pages > 1 %}
+        <nav aria-label="Recent loans pagination" class="mt-4">
+            <div class="pagination-modern">
+                <!-- Previous page -->
+                {% if pagination.has_prev %}
+                <a class="page-link" href="{{ url_for('admin.dashboard', page=pagination.prev_page) }}">
+                    <i class="fas fa-chevron-left me-1"></i>Previous
+                </a>
+                {% endif %}
+                
+                <!-- Page numbers -->
+                {% for page_num in range(1, pagination.total_pages + 1) %}
+                    {% if page_num == pagination.page %}
+                    <span class="page-link active">{{ page_num }}</span>
+                    {% else %}
+                    <a class="page-link" href="{{ url_for('admin.dashboard', page=page_num) }}">{{ page_num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                <!-- Next page -->
+                {% if pagination.has_next %}
+                <a class="page-link" href="{{ url_for('admin.dashboard', page=pagination.next_page) }}">
+                    Next<i class="fas fa-chevron-right ms-1"></i>
+                </a>
+                {% endif %}
+            </div>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <div class="btn-icon btn-glass mb-3" style="width: 4rem; height: 4rem; font-size: 1.5rem;">
+                <i class="fas fa-book-open"></i>
+            </div>
+            <h5 class="text-muted">No loans found</h5>
+            <p class="text-muted">Recent loan activity will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Initialize dashboard charts
+document.addEventListener('DOMContentLoaded', function() {
+    // Activity Chart
+    const activityCtx = document.getElementById('activityChart');
+    if (activityCtx) {
+        new Chart(activityCtx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Loans',
+                    data: [12, 19, 8, 15, 25, 18, 22],
+                    borderColor: 'rgb(139, 93, 255)',
+                    backgroundColor: 'rgba(139, 93, 255, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'Returns',
+                    data: [8, 15, 12, 18, 20, 15, 19],
+                    borderColor: 'rgb(255, 107, 157)',
+                    backgroundColor: 'rgba(255, 107, 157, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(139, 93, 255, 0.1)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Category Chart
+    const categoryCtx = document.getElementById('categoryChart');
+    if (categoryCtx) {
+        new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Fiction', 'Science', 'History', 'Technology', 'Arts'],
+                datasets: [{
+                    data: [35, 25, 20, 12, 8],
+                    backgroundColor: [
+                        'rgba(139, 93, 255, 0.8)',
+                        'rgba(255, 107, 157, 0.8)',
+                        'rgba(69, 183, 209, 0.8)',
+                        'rgba(150, 206, 180, 0.8)',
+                        'rgba(254, 202, 87, 0.8)'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    // Period filter buttons
+    document.querySelectorAll('[data-period]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Remove active class from all buttons
+            document.querySelectorAll('[data-period]').forEach(b => b.classList.remove('active'));
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            // In a real app, this would fetch new data
+            showNotification(`Switched to ${this.textContent} view`, 'info');
+        });
+    });
+    
+    // Auto-refresh dashboard data every 30 seconds
+    setInterval(() => {
+        console.log('Dashboard data refresh (demo)');
+        // In a real app, this would fetch fresh data via AJAX
+    }, 30000);
+});
+</script>
+
+{% endblock %}

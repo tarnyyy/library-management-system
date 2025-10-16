@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Modern Library Management System with advanced features">
+    <meta name="theme-color" content="#8B5DFF">
+    <title>{% block title %}Library Management System{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/public/css/simple.css" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Skip Links for Accessibility -->
+    <a href="#main-content" class="skip-nav">Skip to main content</a>
+    <a href="#navigation" class="skip-nav">Skip to navigation</a>
+    <nav id="navigation" class="navbar navbar-expand-lg navbar-light nav-modern glass-effect" role="navigation" aria-label="Main navigation">
+        <div class="container-fluid-custom">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-book-open"></i> LibraryFlow
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- Left side navigation (after logo) -->
+                <div class="navbar-left d-flex align-items-center">
+                    {% if session.user_id %}
+                        <!-- Smart Back Button -->
+                        <button class="nav-link btn btn-link smart-back-btn me-2 d-none d-md-block" onclick="smartBack()" 
+                                title="Go Back" aria-label="Go back to previous page">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            <span class="sr-only">Go Back</span>
+                        </button>
+                    {% endif %}
+                </div>
+                
+                <!-- Center Navigation -->
+                <ul class="navbar-nav mx-auto">
+                    {% if session.user_id %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('books.index') }}" aria-label="Browse books in the library">
+                                <i class="fas fa-search" aria-hidden="true"></i> Browse Books
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('loans.index') }}" aria-label="View my borrowed books">
+                                <i class="fas fa-book-open" aria-hidden="true"></i> My Loans
+                            </a>
+                        </li>
+                        {% if session.user_type not in ['admin', 'librarian'] %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('fines.index') }}">
+                                    <i class="fas fa-dollar-sign"></i> My Fines
+                                    {% if user_overdue_data and user_overdue_data.total_fine_amount > 0 %}
+                                        <span class="badge bg-danger ms-1">${{ "%.0f"|format(user_overdue_data.total_fine_amount) }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                        {% endif %}
+                        {% if session.user_type in ['admin', 'librarian'] %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                                <i class="fas fa-tachometer-alt"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                
+                <!-- Right Side - User Menu -->
+                <ul class="navbar-nav ms-auto">
+                    {% if session.user_id %}
+                        <!-- Overdue notifications -->
+                        {% if session.user_type not in ['admin', 'librarian'] and user_overdue_data %}
+                            {% if user_overdue_data.overdue_count > 0 or user_overdue_data.due_soon_count > 0 %}
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="overdueDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="fas fa-exclamation-triangle text-danger"></i>
+                                        {% if user_overdue_data.overdue_count > 0 %}
+                                            <span class="badge bg-danger">{{ user_overdue_data.overdue_count }}</span>
+                                        {% elif user_overdue_data.due_soon_count > 0 %}
+                                            <span class="badge bg-warning">{{ user_overdue_data.due_soon_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="overdueDropdown">
+                                        {% if user_overdue_data.overdue_count > 0 %}
+                                            <li><h6 class="dropdown-header text-danger">Overdue Books</h6></li>
+                                            {% for loan in user_overdue_data.overdue_loans[:3] %}
+                                                <li><a class="dropdown-item" href="{{ url_for('loans.index') }}">
+                                                    <strong>{{ loan.title }}</strong><br>
+                                                    <small class="text-muted">Due: {{ loan.due_date[:10] }}</small>
+                                                </a></li>
+                                            {% endfor %}
+                                            {% if user_overdue_data.total_fine_amount > 0 %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><span class="dropdown-item-text text-danger">
+                                                    <strong>Total Fines: ${{ "%.2f"|format(user_overdue_data.total_fine_amount) }}</strong>
+                                                </span></li>
+                                            {% endif %}
+                                        {% endif %}
+                                        
+                                        {% if user_overdue_data.due_soon_count > 0 %}
+                                            {% if user_overdue_data.overdue_count > 0 %}<li><hr class="dropdown-divider"></li>{% endif %}
+                                            <li><h6 class="dropdown-header text-warning">Due Soon</h6></li>
+                                            {% for loan in user_overdue_data.due_soon_loans[:3] %}
+                                                <li><a class="dropdown-item" href="{{ url_for('loans.index') }}">
+                                                    <strong>{{ loan.title }}</strong><br>
+                                                    <small class="text-muted">Due: {{ loan.due_date[:10] }}</small>
+                                                </a></li>
+                                            {% endfor %}
+                                        {% endif %}
+                                        
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('loans.index') }}">
+                                            <i class="fas fa-book-open me-2"></i>View All Loans
+                                        </a></li>
+                                    </ul>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                        
+                        <!-- User greeting with username -->
+                        <li class="nav-item">
+                            <span class="nav-link user-greeting">
+                                <i class="fas fa-user-circle"></i> {{ session.username }}
+                                {% if session.user_type in ['admin', 'librarian'] %}
+                                    <span class="badge bg-primary ms-1">{{ session.user_type.title() }}</span>
+                                {% endif %}
+                            </span>
+                        </li>
+                        
+                        <!-- Direct navigation links -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('users.profile') }}">
+                                <i class="fas fa-user"></i> Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.change_password') }}">
+                                <i class="fas fa-key"></i> Password
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}">
+                                <i class="fas fa-user-plus"></i> Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <main id="main-content" class="container mt-4 fade-in" role="main" aria-label="Main content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row">
+                    <div class="col-12">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show slide-up" 
+                                 role="alert" aria-live="polite" aria-atomic="true">
+                                <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }}" 
+                                   aria-hidden="true"></i>
+                                <span>{{ message }}</span>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" 
+                                        aria-label="Close alert message">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer mt-5 py-4 glass-effect" role="contentinfo" aria-label="Site footer">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        <i class="fas fa-heart" style="color: #ff416c;"></i> 
+                        &copy; 2024 LibraryFlow. Crafted with modern design.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="social-links">
+                        <i class="fab fa-github me-3" style="font-size: 1.2rem; opacity: 0.7;"></i>
+                        <i class="fab fa-twitter me-3" style="font-size: 1.2rem; opacity: 0.7;"></i>
+                        <i class="fas fa-book-open" style="font-size: 1.2rem; opacity: 0.7;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/public/js/app.js"></script>
+    
+    
+    <!-- Smart Back Button Function -->
+    <script>
+    function smartBack() {
+        // Check if we can go back in history
+        if (window.history.length > 1) {
+            // Check if the previous page was from the same domain
+            const referrer = document.referrer;
+            if (referrer && referrer.indexOf(window.location.hostname) !== -1) {
+                window.history.back();
+                return;
+            }
+        }
+        
+        // Fallback: go to appropriate main page based on user type
+        {% if session.user_type in ['admin', 'librarian'] %}
+            window.location.href = "{{ url_for('admin.dashboard') }}";
+        {% else %}
+            window.location.href = "{{ url_for('index') }}";
+        {% endif %}
+    }
+    
+    // Hide back button if we're on a main page
+    document.addEventListener('DOMContentLoaded', function() {
+        const backButton = document.querySelector('.nav-link[onclick="smartBack()"]');
+        if (backButton) {
+            const currentPath = window.location.pathname;
+            const isMainPage = currentPath === '/' || 
+                              currentPath === '/admin/dashboard';
+            
+            if (isMainPage) {
+                backButton.parentElement.style.display = 'none';
+            }
+        }
+    });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

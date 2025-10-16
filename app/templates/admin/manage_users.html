@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Users - Admin Panel{% endblock %}
+
+{% block extra_css %}
+{% endblock %}
+
+{% block content %}
+<!-- Modern Header -->
+<div class="modern-header mb-5 animate-slide-in-top">
+    <div class="modern-header-content">
+        <div class="flex-between">
+            <div>
+                <h1 class="modern-title mb-2">
+                    <i class="fas fa-users-cog me-3"></i>Manage Users
+                </h1>
+                <p class="modern-subtitle mb-0">Monitor and manage user accounts across the system</p>
+            </div>
+            <div class="btn-group-modern">
+                <button type="button" class="btn btn-modern btn-glass" onclick="history.back()" title="Go Back">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <a href="{{ url_for('admin.blocked_users') }}" class="btn btn-modern btn-outline-modern">
+                    <i class="fas fa-user-times me-2"></i>Blocked & Held
+                </a>
+                <button type="button" class="btn btn-modern btn-glass" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modern Statistics Cards -->
+<div class="grid-auto-fit mb-5">
+    <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.1s;">
+        <div class="stats-icon">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stats-number">{{ stats.total_users }}</div>
+        <div class="stats-label">Total Active Users</div>
+        <div class="progress-modern mt-3">
+            <div class="progress-bar" style="width: 85%;"></div>
+        </div>
+    </div>
+    
+    <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.2s;">
+        <div class="stats-icon" style="background: var(--gradient-warm);">
+            <i class="fas fa-user-slash"></i>
+        </div>
+        <div class="stats-number">{{ stats.blocked_users }}</div>
+        <div class="stats-label">Blocked Users</div>
+        <div class="progress-modern mt-3">
+            <div class="progress-bar" style="width: {{ (stats.blocked_users / (stats.total_users or 1) * 100)|int }}%; background: var(--gradient-warm);"></div>
+        </div>
+    </div>
+    
+    <div class="stats-card hover-lift animate-slide-in-left" style="animation-delay: 0.3s;">
+        <div class="stats-icon" style="background: var(--gradient-cool);">
+            <i class="fas fa-user-clock"></i>
+        </div>
+        <div class="stats-number">{{ stats.on_hold_users }}</div>
+        <div class="stats-label">On Hold</div>
+        <div class="progress-modern mt-3">
+            <div class="progress-bar" style="width: {{ (stats.on_hold_users / (stats.total_users or 1) * 100)|int }}%; background: var(--gradient-cool);"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modern Search and Filter Panel -->
+<div class="card-modern mb-5 animate-slide-in-right">
+    <h5 class="mb-4"><i class="fas fa-filter me-2"></i>Search and Filter Users</h5>
+    <form method="GET" action="{{ url_for('admin.manage_users') }}" class="search-form">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="form-floating">
+                    <input type="text" class="form-control form-control-modern" id="search" name="search" 
+                           placeholder="Name, email, username..." value="{{ search }}">
+                    <label for="search"><i class="fas fa-search me-2"></i>Search Users</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-floating">
+                    <select class="form-select form-control-modern" id="user_type" name="user_type">
+                        <option value="all" {% if user_type == 'all' %}selected{% endif %}>All Types</option>
+                        <option value="basic" {% if user_type == 'basic' %}selected{% endif %}>Basic Users</option>
+                        <option value="admin" {% if user_type == 'admin' %}selected{% endif %}>Administrators</option>
+                        <option value="librarian" {% if user_type == 'librarian' %}selected{% endif %}>Librarians</option>
+                    </select>
+                    <label for="user_type"><i class="fas fa-user-tag me-2"></i>User Type</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-floating">
+                    <select class="form-select form-control-modern" id="status" name="status">
+                        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="blocked" {% if status == 'blocked' %}selected{% endif %}>Blocked</option>
+                        <option value="on_hold" {% if status == 'on_hold' %}selected{% endif %}>On Hold</option>
+                        <option value="all" {% if status == 'all' %}selected{% endif %}>All Status</option>
+                    </select>
+                    <label for="status"><i class="fas fa-toggle-on me-2"></i>Status</label>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-modern btn-gradient h-100 w-100">
+                    <i class="fas fa-search me-2"></i>Search
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Users List -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Users List</h6>
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>User Type</th>
+                        <th>Status</th>
+                        <th>Join Date</th>
+                        <th>Active Loans</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>
+                            <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+                            {% if user.username %}<br><small class="text-muted">@{{ user.username }}</small>{% endif %}
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="badge bg-{% if user.user_type == 'admin' %}danger{% elif user.user_type == 'librarian' %}warning{% else %}primary{% endif %}">
+                                {{ user.user_type.title() }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if user.is_blocked %}
+                                <span class="badge bg-danger text-white">Blocked</span>
+                            {% elif user.is_on_hold %}
+                                <span class="badge bg-warning text-dark">On Hold</span>
+                            {% elif user.is_active %}
+                                <span class="badge bg-success text-white">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary text-white">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.date_created[:10] if user.date_created else 'N/A' }}</td>
+                        <td>
+                            <span class="badge bg-info text-white">
+                                {{ user.active_loans_count or 0 }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group-vertical btn-group-sm" role="group">
+                                <!-- View and Edit Actions -->
+                                <div class="btn-group mb-1" role="group">
+                                    <a href="{{ url_for('admin.user_details', user_id=user.id) }}" 
+                                       class="btn btn-outline-secondary btn-sm" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" 
+                                       class="btn btn-outline-secondary btn-sm" title="Edit User">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                                
+                                <!-- Block/Hold Actions -->
+                                {% if user.user_type != 'admin' %}
+                                <div class="btn-group" role="group">
+                                    {% if user.is_blocked %}
+                                        <!-- Unblock Button -->
+                                        <button type="button" class="btn btn-outline-success btn-sm" 
+                                                onclick="quickUnblock({{ user.id }}, '{{ user.first_name }} {{ user.last_name }}')"
+                                                title="Unblock User">
+                                            <i class="fas fa-unlock"></i>
+                                        </button>
+                                    {% elif user.is_on_hold %}
+                                        <!-- Remove Hold Button -->
+                                        <button type="button" class="btn btn-outline-info btn-sm" 
+                                                onclick="quickRemoveHold({{ user.id }}, '{{ user.first_name }} {{ user.last_name }}')"
+                                                title="Remove Hold">
+                                            <i class="fas fa-play"></i>
+                                        </button>
+                                        <!-- Block Button -->
+                                        <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                onclick="quickBlock({{ user.id }}, '{{ user.first_name }} {{ user.last_name }}')"
+                                                title="Block User">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+                                    {% else %}
+                                        <!-- Block Button -->
+                                        <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                onclick="quickBlock({{ user.id }}, '{{ user.first_name }} {{ user.last_name }}')"
+                                                title="Block User">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+                                        <!-- Hold Button -->
+                                        <button type="button" class="btn btn-outline-warning btn-sm" 
+                                                onclick="quickHold({{ user.id }}, '{{ user.first_name }} {{ user.last_name }}')"
+                                                title="Put on Hold">
+                                            <i class="fas fa-pause"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-users fa-3x text-gray-300 mb-3"></i>
+            <p class="text-muted">No users found matching your criteria.</p>
+            {% if search or user_type != 'all' or status != 'active' %}
+            <a href="{{ url_for('admin.manage_users') }}" class="btn btn-primary">Show All Users</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Lightweight confirmation system - no heavy modals needed -->
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-submit search form when filters change
+document.getElementById('user_type').addEventListener('change', function() {
+    this.form.submit();
+});
+
+document.getElementById('status').addEventListener('change', function() {
+    this.form.submit();
+});
+
+// Instant action functions - no heavy modals
+let actionInProgress = {};
+
+// Block user with instant confirmation
+function quickBlock(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    const reason = prompt(`Block ${userName}?\n\nOptional reason:`, '');
+    if (reason === null) return; // User cancelled
+    
+    executeAction('block', userId, userName, reason);
+}
+
+// Unblock user with instant confirmation  
+function quickUnblock(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    if (confirm(`Unblock ${userName}?\n\nThis will restore their account access.`)) {
+        executeAction('unblock', userId, userName);
+    }
+}
+
+// Hold user with instant confirmation
+function quickHold(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    const reason = prompt(`Put ${userName} on hold?\n\nOptional reason:`, '');
+    if (reason === null) return; // User cancelled
+    
+    executeAction('hold', userId, userName, reason);
+}
+
+// Remove hold with instant confirmation
+function quickRemoveHold(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    if (confirm(`Remove hold from ${userName}?\n\nThis will restore their borrowing privileges.`)) {
+        executeAction('removehold', userId, userName);
+    }
+}
+
+// Execute action with loading state
+function executeAction(action, userId, userName, reason = '') {
+    if (actionInProgress[userId]) return;
+    
+    actionInProgress[userId] = true;
+    
+    // Create and submit form instantly
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.style.display = 'none';
+    
+    // Set action URL
+    const actionMap = {
+        'block': `/admin/block-user/${userId}`,
+        'unblock': `/admin/unblock-user/${userId}`,
+        'hold': `/admin/hold-user/${userId}`,
+        'removehold': `/admin/remove-hold/${userId}`
+    };
+    
+    form.action = actionMap[action];
+    
+    // Add reason field if provided
+    if (reason && (action === 'block' || action === 'hold')) {
+        const reasonInput = document.createElement('input');
+        reasonInput.type = 'hidden';
+        reasonInput.name = 'reason';
+        reasonInput.value = reason;
+        form.appendChild(reasonInput);
+    }
+    
+    // Submit form
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+{% endblock %}

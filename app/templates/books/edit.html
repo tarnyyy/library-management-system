@@ -1,0 +1,673 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Book - Library Management System{% endblock %}
+
+{% block content %}
+<!-- Modern Page Header -->
+<div class="modern-header glass-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div class="header-content">
+            <div class="header-icon text-primary">
+                <i class="fas fa-edit"></i>
+            </div>
+            <div>
+                <h1 class="header-title mb-0">Edit Book</h1>
+                <p class="header-subtitle mb-0">Modify "{{ book.title }}" information and settings</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="btn-group">
+                {% if session.user_type in ['admin', 'librarian'] %}
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-info btn-sm" title="Admin Dashboard">
+                    <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                </a>
+                {% endif %}
+                <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-eye me-1"></i>View Details
+                </a>
+                <a href="{{ url_for('books.manage') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-list me-1"></i>Management
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="glass-card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-book text-primary me-2"></i>
+                    Book Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="modern-form needs-validation" novalidate>
+                    <!-- Basic Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Basic Information
+                        </h6>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="title" name="title" 
+                                           value="{{ book.title }}" required>
+                                    <label for="title" class="floating-label">
+                                        <i class="fas fa-book me-1"></i>Title *
+                                    </label>
+                                    <div class="invalid-feedback">
+                                        Please provide a book title.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="isbn" name="isbn" 
+                                           value="{{ book.isbn or '' }}" placeholder="978-0-123456-78-9">
+                                    <label for="isbn" class="floating-label">
+                                        <i class="fas fa-barcode me-1"></i>ISBN
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="modern-form-group">
+                            <input type="text" class="form-control" id="subtitle" name="subtitle"
+                                   value="{{ book.subtitle or '' }}">
+                            <label for="subtitle" class="floating-label">
+                                <i class="fas fa-heading me-1"></i>Subtitle
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Author and Classification Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-users me-2"></i>
+                            Author & Classification
+                        </h6>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="authors" name="authors" 
+                                           value="{{ book.authors or '' }}" placeholder="John Doe, Jane Smith">
+                                    <label for="authors" class="floating-label">
+                                        <i class="fas fa-user-edit me-1"></i>Authors
+                                    </label>
+                                    <div class="form-help text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Separate multiple authors with commas
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating-modern">
+                                    <select class="form-select" id="category_id" name="category_id">
+                                        <option value="" disabled {% if not book.category_id %}selected{% endif %}>Choose a category...</option>
+                                        {% for category in categories %}
+                                        <option value="{{ category.id }}" 
+                                                {% if category.id == book.category_id %}selected{% endif %}>
+                                            {{ category.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <label for="category_id" class="form-label">
+                                        <i class="fas fa-tags me-2"></i>Category
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Publication Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-building me-2"></i>
+                            Publication Information
+                        </h6>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="publisher" name="publisher" 
+                                           value="{{ book.publisher_name or '' }}" list="publisher-list">
+                                    <label for="publisher" class="floating-label">
+                                        <i class="fas fa-building me-1"></i>Publisher
+                                    </label>
+                                    <datalist id="publisher-list">
+                                        {% for publisher in publishers %}
+                                        <option value="{{ publisher.name }}">
+                                        {% endfor %}
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="modern-form-group">
+                                    <input type="number" class="form-control" id="publication_year" 
+                                           name="publication_year" value="{{ book.publication_year or '' }}" 
+                                           min="1000" max="2030">
+                                    <label for="publication_year" class="floating-label">
+                                        <i class="fas fa-calendar me-1"></i>Publication Year
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="modern-form-group">
+                                    <input type="number" class="form-control" id="pages" name="pages" 
+                                           value="{{ book.pages or '' }}" min="1">
+                                    <label for="pages" class="floating-label">
+                                        <i class="fas fa-file-alt me-1"></i>Pages
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Library Management Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-warehouse me-2"></i>
+                            Library Management
+                        </h6>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="language" name="language" 
+                                           value="{{ book.language or 'English' }}">
+                                    <label for="language" class="floating-label">
+                                        <i class="fas fa-language me-1"></i>Language
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="location_shelf" 
+                                           name="location_shelf" value="{{ book.location_shelf or '' }}" 
+                                           placeholder="A-1-001">
+                                    <label for="location_shelf" class="floating-label">
+                                        <i class="fas fa-map-marker-alt me-1"></i>Shelf Location
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="modern-form-group">
+                                    <input type="number" class="form-control" id="total_copies" 
+                                           name="total_copies" value="{{ book.total_copies }}" min="1" required>
+                                    <label for="total_copies" class="floating-label">
+                                        <i class="fas fa-copy me-1"></i>Total Copies *
+                                    </label>
+                                    <div class="invalid-feedback">
+                                        Total copies must be at least 1 and not less than currently borrowed.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Description Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-align-left me-2"></i>
+                            Description
+                        </h6>
+                        
+                        <div class="modern-form-group">
+                            <textarea class="form-control" id="description" name="description" 
+                                      rows="4" placeholder="Brief description of the book...">{{ book.description or '' }}</textarea>
+                            <label for="description" class="floating-label">
+                                <i class="fas fa-text-width me-1"></i>Book Description
+                            </label>
+                            <div class="form-help text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Provide a brief summary or overview of the book's content
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save me-2"></i>Update Book
+                        </button>
+                        <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Current Status Card -->
+        <div class="glass-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie text-primary me-2"></i>
+                    Current Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="stats-grid">
+                    <div class="stat-item text-center">
+                        <div class="stat-icon text-primary">
+                            <i class="fas fa-copy"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ book.total_copies }}</div>
+                            <div class="stat-label">Total Copies</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-item text-center">
+                        <div class="stat-icon text-success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ book.available_copies }}</div>
+                            <div class="stat-label">Available</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-item text-center col-span-2">
+                        <div class="stat-icon text-warning">
+                            <i class="fas fa-book-reader"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ book.total_copies - book.available_copies }}</div>
+                            <div class="stat-label">Currently Borrowed</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Important Notes Card -->
+        <div class="glass-card mb-4 border-warning">
+            <div class="card-header bg-warning bg-opacity-10">
+                <h5 class="card-title mb-0 text-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Important Notes
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="help-list">
+                    <div class="help-item text-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <span>Changing total copies affects availability</span>
+                    </div>
+                    <div class="help-item text-warning">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <span>Cannot reduce copies below borrowed amount</span>
+                    </div>
+                    <div class="help-item text-warning">
+                        <i class="fas fa-barcode me-2"></i>
+                        <span>ISBN changes may affect catalog integrity</span>
+                    </div>
+                    <div class="help-item text-warning">
+                        <i class="fas fa-user-plus me-2"></i>
+                        <span>Author changes create new author records</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Book History Card -->
+        <div class="glass-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history text-info me-2"></i>
+                    Book History
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="info-list">
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-plus-circle text-muted me-2"></i>
+                            Date Added
+                        </div>
+                        <div class="info-value">{{ book.date_added.split(' ')[0] if book.date_added else 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-edit text-muted me-2"></i>
+                            Last Updated
+                        </div>
+                        <div class="info-value text-muted">Now (when saved)</div>
+                    </div>
+                </div>
+                
+                {% if session.user_type == 'admin' %}
+                <hr>
+                <div class="danger-zone">
+                    <button type="button" class="btn btn-outline-danger w-100" onclick="confirmDelete()">
+                        <i class="fas fa-trash me-2"></i>Delete Book
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if session.user_type == 'admin' %}
+<!-- Modern Delete Confirmation Modal -->
+<div class="modern-modal" id="deleteModal" style="display: none;">
+    <div class="modal-backdrop" onclick="closeDeleteModal()"></div>
+    <div class="modal-card">
+        <div class="modal-header text-danger">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h5 class="modal-title">Confirm Book Deletion</h5>
+        </div>
+        <div class="modal-body">
+            <p class="mb-3">Are you sure you want to delete <strong>"{{ book.title }}"</strong>?</p>
+            <div class="alert alert-danger border-0 bg-danger bg-opacity-10">
+                <div class="d-flex align-items-center">
+                    <div class="alert-icon me-3">
+                        <i class="fas fa-exclamation-triangle fa-lg text-danger"></i>
+                    </div>
+                    <div>
+                        <strong>Warning:</strong> This action cannot be undone.<br>
+                        <small>The book will be marked as inactive and cannot be borrowed.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeDeleteModal()">
+                <i class="fas fa-times me-2"></i>Cancel
+            </button>
+            <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" style="display: inline;">
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-trash me-2"></i>Delete Book
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Modern book edit functionality
+document.addEventListener('DOMContentLoaded', function() {
+    initializeModernForms();
+    setupISBNFormatting();
+    setupFormValidation();
+    setupAuthorSuggestions();
+});
+
+function initializeModernForms() {
+    // Initialize floating labels
+    const inputs = document.querySelectorAll('.modern-form-group input, .modern-form-group select, .modern-form-group textarea');
+    inputs.forEach(input => {
+        // Check if input has value on load
+        if (input.value) {
+            input.classList.add('has-value');
+        }
+        
+        input.addEventListener('input', function() {
+            if (this.value) {
+                this.classList.add('has-value');
+            } else {
+                this.classList.remove('has-value');
+            }
+        });
+        
+        input.addEventListener('focus', function() {
+            this.classList.add('focused');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.classList.remove('focused');
+        });
+    });
+}
+
+function setupISBNFormatting() {
+    const isbnInput = document.getElementById('isbn');
+    if (isbnInput) {
+        isbnInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/[^\d]/g, '');
+            if (value.length === 10) {
+                e.target.value = value.replace(/(\d{1})(\d{6})(\d{2})(\d{1})/, '$1-$2-$3-$4');
+            } else if (value.length === 13) {
+                e.target.value = value.replace(/(\d{3})(\d{1})(\d{6})(\d{2})(\d{1})/, '$1-$2-$3-$4-$5');
+            }
+            
+            // Validate ISBN
+            if (value.length > 0 && value.length !== 10 && value.length !== 13) {
+                e.target.setCustomValidity('ISBN must be 10 or 13 digits');
+            } else {
+                e.target.setCustomValidity('');
+            }
+        });
+    }
+}
+
+function setupFormValidation() {
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (validateForm()) {
+                submitFormWithLoading();
+            }
+        });
+    }
+}
+
+function validateForm() {
+    const title = document.getElementById('title').value.trim();
+    const totalCopies = parseInt(document.getElementById('total_copies').value);
+    const currentlyBorrowed = {{ book.total_copies - book.available_copies }};
+    
+    // Title validation
+    if (!title) {
+        showFormError('title', 'Please enter a book title.');
+        return false;
+    }
+    
+    // Total copies validation
+    if (totalCopies < 1) {
+        showFormError('total_copies', 'Total copies must be at least 1.');
+        return false;
+    }
+    
+    if (totalCopies < currentlyBorrowed) {
+        showFormError('total_copies', `Cannot reduce total copies below ${currentlyBorrowed} (currently borrowed).`);
+        return false;
+    }
+    
+    // Publication year validation
+    const pubYear = parseInt(document.getElementById('publication_year').value);
+    if (pubYear && (pubYear < 1000 || pubYear > new Date().getFullYear() + 1)) {
+        showFormError('publication_year', 'Please enter a valid publication year.');
+        return false;
+    }
+    
+    return true;
+}
+
+function showFormError(fieldId, message) {
+    const field = document.getElementById(fieldId);
+    const formGroup = field.closest('.modern-form-group');
+    
+    // Add error class
+    field.classList.add('is-invalid');
+    
+    // Show error message
+    let feedback = formGroup.querySelector('.invalid-feedback');
+    if (feedback) {
+        feedback.textContent = message;
+    }
+    
+    // Focus the field
+    field.focus();
+    
+    // Remove error after user starts typing
+    field.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+    }, { once: true });
+}
+
+function submitFormWithLoading() {
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    // Show loading state
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Updating Book...';
+    submitBtn.disabled = true;
+    
+    // Submit form
+    form.submit();
+}
+
+function setupAuthorSuggestions() {
+    const authorsInput = document.getElementById('authors');
+    if (authorsInput) {
+        authorsInput.addEventListener('input', function() {
+            // Show help text when user starts typing
+            const helpText = this.parentNode.querySelector('.form-help');
+            if (helpText) {
+                helpText.style.opacity = this.value ? '1' : '0.7';
+            }
+        });
+    }
+}
+
+{% if session.user_type == 'admin' %}
+// Delete confirmation functions
+function confirmDelete() {
+    const modal = document.getElementById('deleteModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    modal.style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+// Close modal on escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeDeleteModal();
+    }
+});
+{% endif %}
+</script>
+
+<style>
+.modern-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+}
+
+.modal-card {
+    background: var(--card-bg);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-lg);
+    max-width: 500px;
+    width: 90%;
+    position: relative;
+    z-index: 1;
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    padding: 1.5rem 1.5rem 1rem;
+    text-align: center;
+}
+
+.modal-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(220, 38, 38, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 1.5rem;
+    color: var(--danger-color);
+}
+
+.modal-title {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.modal-body {
+    padding: 0 1.5rem 1rem;
+    text-align: center;
+}
+
+.modal-actions {
+    padding: 1rem 1.5rem 1.5rem;
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.danger-zone {
+    border-top: 1px solid var(--border-color);
+    padding-top: 1rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.stats-grid .col-span-2 {
+    grid-column: span 2;
+}
+</style>
+{% endblock %}

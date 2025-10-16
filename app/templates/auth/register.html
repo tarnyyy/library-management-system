@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.register-container {
+    min-height: 90vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 0;
+}
+.register-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-2xl);
+    backdrop-filter: blur(20px);
+    overflow: hidden;
+    max-width: 600px;
+    width: 100%;
+}
+.register-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+}
+.register-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 70% 20%, rgba(255,255,255,0.2) 0%, transparent 50%);
+}
+.register-body {
+    padding: 2rem;
+}
+.password-strength {
+    margin-top: 0.5rem;
+}
+.strength-bar {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-secondary);
+    overflow: hidden;
+}
+.strength-fill {
+    height: 100%;
+    transition: var(--transition-smooth);
+    width: 0%;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="register-card animate-slide-in-bottom">
+        <div class="register-header">
+            <div style="position: relative; z-index: 2;">
+                <div class="btn-icon" style="background: rgba(255,255,255,0.2); width: 4rem; height: 4rem; font-size: 1.5rem; margin: 0 auto 1rem;">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h3 class="mb-2">Join Our Library</h3>
+                <p class="mb-0 opacity-75">Create your account to start borrowing books</p>
+            </div>
+        </div>
+        
+        <div class="register-body">
+            <form method="POST" class="needs-validation" novalidate>
+                <!-- Personal Information -->
+                <div class="mb-4">
+                    <h6 class="text-secondary mb-3"><i class="fas fa-user me-2"></i>Personal Information</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="form-floating-modern">
+                                <input type="text" class="form-control" id="first_name" name="first_name" 
+                                       placeholder="Enter first name" required>
+                                <label for="first_name" class="form-label">
+                                    <i class="fas fa-user me-2"></i>First Name
+                                </label>
+                                <div class="invalid-feedback">Please enter your first name.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="form-floating-modern">
+                                <input type="text" class="form-control" id="last_name" name="last_name" 
+                                       placeholder="Enter last name" required>
+                                <label for="last_name" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Last Name
+                                </label>
+                                <div class="invalid-feedback">Please enter your last name.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Account Information -->
+                <div class="mb-4">
+                    <h6 class="text-secondary mb-3"><i class="fas fa-key me-2"></i>Account Information</h6>
+                    <div class="form-floating-modern mb-3">
+                        <input type="text" class="form-control" id="username" name="username" 
+                               placeholder="Enter username" required pattern="[a-zA-Z0-9_]{3,20}">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-at me-2"></i>Username
+                        </label>
+                        <div class="invalid-feedback">Username must be 3-20 characters, letters/numbers/underscore only.</div>
+                    </div>
+                    
+                    <div class="form-floating-modern mb-3">
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="Enter email address" required>
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope me-2"></i>Email Address
+                        </label>
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="form-floating-modern">
+                                <input type="password" class="form-control" id="password" name="password" 
+                                       placeholder="Enter password" required minlength="8">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Password
+                                </label>
+                                <div class="invalid-feedback">Password must be at least 8 characters.</div>
+                            </div>
+                            <div class="password-strength">
+                                <div class="strength-bar">
+                                    <div class="strength-fill" id="strengthBar"></div>
+                                </div>
+                                <small class="text-muted" id="strengthText">Password strength</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="form-floating-modern">
+                                <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                                       placeholder="Confirm password" required>
+                                <label for="confirm_password" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Confirm Password
+                                </label>
+                                <div class="invalid-feedback">Passwords do not match.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contact Information -->
+                <div class="mb-4">
+                    <h6 class="text-secondary mb-3"><i class="fas fa-address-card me-2"></i>Contact Information (Optional)</h6>
+                    <div class="form-floating-modern mb-3">
+                        <input type="tel" class="form-control" id="phone" name="phone" 
+                               placeholder="Enter phone number">
+                        <label for="phone" class="form-label">
+                            <i class="fas fa-phone me-2"></i>Phone Number
+                        </label>
+                    </div>
+                    
+                    <div class="form-floating-modern mb-3">
+                        <textarea class="form-control" id="address" name="address" rows="3" 
+                                  placeholder="Enter your address" style="height: 100px;"></textarea>
+                        <label for="address" class="form-label">
+                            <i class="fas fa-map-marker-alt me-2"></i>Address
+                        </label>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-modern btn-gradient w-100 mb-4">
+                    <i class="fas fa-user-plus me-2"></i>Create Account
+                </button>
+            </form>
+            
+            <div class="text-center">
+                <p class="text-muted mb-2">Already have an account?</p>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-modern btn-outline-modern">
+                    <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Password strength indicator
+function checkPasswordStrength(password) {
+    let strength = 0;
+    const checks = [
+        password.length >= 8,
+        /[a-z]/.test(password),
+        /[A-Z]/.test(password),
+        /[0-9]/.test(password),
+        /[^A-Za-z0-9]/.test(password)
+    ];
+    
+    strength = checks.filter(check => check).length;
+    return strength;
+}
+
+// Enhanced form validation
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+    const strengthBar = document.getElementById('strengthBar');
+    const strengthText = document.getElementById('strengthText');
+    
+    // Password strength checker
+    password.addEventListener('input', function() {
+        const strength = checkPasswordStrength(this.value);
+        const percentage = (strength / 5) * 100;
+        
+        strengthBar.style.width = percentage + '%';
+        
+        if (strength < 2) {
+            strengthBar.style.background = 'linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%)';
+            strengthText.textContent = 'Weak password';
+            strengthText.style.color = 'var(--error-color)';
+        } else if (strength < 4) {
+            strengthBar.style.background = 'var(--gradient-warm)';
+            strengthText.textContent = 'Medium strength';
+            strengthText.style.color = 'var(--warning-color)';
+        } else {
+            strengthBar.style.background = 'var(--gradient-forest)';
+            strengthText.textContent = 'Strong password';
+            strengthText.style.color = 'var(--success-color)';
+        }
+    });
+    
+    // Confirm password validation
+    function validatePasswords() {
+        if (confirmPassword.value && password.value !== confirmPassword.value) {
+            confirmPassword.setCustomValidity('Passwords do not match');
+        } else {
+            confirmPassword.setCustomValidity('');
+        }
+    }
+    
+    password.addEventListener('input', validatePasswords);
+    confirmPassword.addEventListener('input', validatePasswords);
+    
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        validatePasswords();
+        
+        if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+            form.classList.add('was-validated');
+        } else {
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Creating Account...';
+            submitBtn.disabled = true;
+        }
+    });
+});
+</script>
+{% endblock %}

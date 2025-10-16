@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-container {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.login-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-2xl);
+    backdrop-filter: blur(20px);
+    overflow: hidden;
+    max-width: 450px;
+    width: 100%;
+}
+.login-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+}
+.login-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.2) 0%, transparent 50%);
+}
+.login-body {
+    padding: 2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="login-card animate-slide-in-bottom">
+        <div class="login-header">
+            <div style="position: relative; z-index: 2;">
+                <div class="btn-icon" style="background: rgba(255,255,255,0.2); width: 4rem; height: 4rem; font-size: 1.5rem; margin: 0 auto 1rem;">
+                    <i class="fas fa-sign-in-alt"></i>
+                </div>
+                <h3 class="mb-2">Welcome Back</h3>
+                <p class="mb-0 opacity-75">Sign in to your library account</p>
+            </div>
+        </div>
+        
+        <div class="login-body">
+            <form method="POST" class="needs-validation" novalidate>
+                <div class="form-floating-modern mb-4">
+                    <input type="text" class="form-control" id="username" name="username" 
+                           placeholder="Enter your username" required>
+                    <label for="username" class="form-label">
+                        <i class="fas fa-user me-2"></i>Username
+                    </label>
+                    <div class="invalid-feedback">
+                        Please enter your username.
+                    </div>
+                </div>
+                
+                <div class="form-floating-modern mb-4">
+                    <input type="password" class="form-control" id="password" name="password" 
+                           placeholder="Enter your password" required>
+                    <label for="password" class="form-label">
+                        <i class="fas fa-lock me-2"></i>Password
+                    </label>
+                    <div class="invalid-feedback">
+                        Please enter your password.
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-modern btn-gradient w-100 mb-4">
+                    <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                </button>
+            </form>
+            
+            <div class="text-center">
+                <p class="text-muted mb-2">Don't have an account?</p>
+                <a href="{{ url_for('auth.register') }}" class="btn btn-modern btn-outline-modern">
+                    <i class="fas fa-user-plus me-2"></i>Create Account
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Demo credential quick fill
+function fillDemo(type) {
+    if (type === 'admin') {
+        document.getElementById('username').value = 'admin';
+        document.getElementById('password').value = 'admin123';
+    } else {
+        document.getElementById('username').value = 'user';
+        document.getElementById('password').value = 'user123';
+    }
+    showNotification('Demo credentials filled!', 'success');
+}
+
+// Enhanced form validation
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+            form.classList.add('was-validated');
+        } else {
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Signing In...';
+            submitBtn.disabled = true;
+        }
+    });
+});
+</script>
+{% endblock %}

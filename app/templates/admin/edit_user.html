@@ -1,0 +1,504 @@
+{% extends "base.html" %}
+
+{% block title %}Edit User - {{ profile.user.first_name }} {{ profile.user.last_name }}{% endblock %}
+
+{% block content %}
+<!-- Modern Page Header -->
+<div class="modern-header glass-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div class="header-content">
+            <div class="header-icon">
+                <i class="fas fa-user-edit"></i>
+            </div>
+            <div>
+                <h1 class="header-title mb-0">Edit User Profile</h1>
+                <p class="header-subtitle mb-0">Modify {{ profile.user.first_name }} {{ profile.user.last_name }}'s account information</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('admin.user_details', user_id=profile.user.id) }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i> Back to Details
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- Edit User Form -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-edit text-primary me-2"></i>
+                    Edit User Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin.edit_user', user_id=profile.user.id) }}" class="needs-validation" novalidate>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="modern-form-group">
+                                <input type="text" class="form-control" id="first_name" name="first_name" 
+                                       value="{{ profile.user.first_name }}" required>
+                                <label for="first_name" class="floating-label">
+                                    <i class="fas fa-user me-1"></i>First Name *
+                                </label>
+                                <div class="invalid-feedback">
+                                    Please provide a valid first name.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="modern-form-group">
+                                <input type="text" class="form-control" id="last_name" name="last_name" 
+                                       value="{{ profile.user.last_name }}" required>
+                                <label for="last_name" class="floating-label">
+                                    <i class="fas fa-user me-1"></i>Last Name *
+                                </label>
+                                <div class="invalid-feedback">
+                                    Please provide a valid last name.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modern-form-group">
+                        <input type="email" class="form-control" id="email" name="email" 
+                               value="{{ profile.user.email }}" required>
+                        <label for="email" class="floating-label">
+                            <i class="fas fa-envelope me-1"></i>Email Address *
+                        </label>
+                        <div class="form-help text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            This will be used for login and notifications.
+                        </div>
+                        <div class="invalid-feedback">
+                            Please provide a valid email address.
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="modern-form-group">
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ profile.user.phone or '' }}" placeholder="+1 (555) 123-4567">
+                                <label for="phone" class="floating-label">
+                                    <i class="fas fa-phone me-1"></i>Phone Number
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="modern-form-group">
+                                <select class="form-select" id="user_type" name="user_type" required>
+                                    <option value="basic" {% if profile.user.user_type == 'basic' %}selected{% endif %}>Basic User</option>
+                                    <option value="librarian" {% if profile.user.user_type == 'librarian' %}selected{% endif %}>Librarian</option>
+                                    {% if session.user_type == 'admin' %}
+                                    <option value="admin" {% if profile.user.user_type == 'admin' %}selected{% endif %}>Administrator</option>
+                                    {% endif %}
+                                </select>
+                                <label for="user_type" class="floating-label">
+                                    <i class="fas fa-user-shield me-1"></i>User Type *
+                                </label>
+                                {% if session.user_type != 'admin' %}
+                                <div class="form-help text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Only administrators can create other administrators.
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modern-form-group">
+                        <textarea class="form-control" id="address" name="address" rows="3" 
+                                  placeholder="Street address, city, state, zip code">{{ profile.user.address or '' }}</textarea>
+                        <label for="address" class="floating-label">
+                            <i class="fas fa-map-marker-alt me-1"></i>Address
+                        </label>
+                    </div>
+
+                    <div class="modern-form-group">
+                        <div class="form-check modern-checkbox">
+                            <input class="form-check-input" type="checkbox" id="send_notification" name="send_notification" checked>
+                            <label class="form-check-label" for="send_notification">
+                                <i class="fas fa-bell me-1"></i>
+                                Send notification email to user about profile changes
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                        <a href="{{ url_for('admin.user_details', user_id=profile.user.id) }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Current User Information -->
+        <div class="glass-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle text-primary me-2"></i>
+                    Current Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="info-list">
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-user text-muted me-2"></i>
+                            Current Name
+                        </div>
+                        <div class="info-value">{{ profile.user.first_name }} {{ profile.user.last_name }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-envelope text-muted me-2"></i>
+                            Current Email
+                        </div>
+                        <div class="info-value">{{ profile.user.email }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-user-shield text-muted me-2"></i>
+                            Current Type
+                        </div>
+                        <div class="info-value">
+                            <span class="badge bg-{% if profile.user.user_type == 'admin' %}danger{% elif profile.user.user_type == 'librarian' %}warning{% else %}primary{% endif %}">
+                                <i class="fas fa-{% if profile.user.user_type == 'admin' %}crown{% elif profile.user.user_type == 'librarian' %}book{% else %}user{% endif %} me-1"></i>
+                                {{ profile.user.user_type.title() }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-calendar text-muted me-2"></i>
+                            Member Since
+                        </div>
+                        <div class="info-value">{{ profile.user.date_created[:10] if profile.user.date_created else 'N/A' }}</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">
+                            <i class="fas fa-clock text-muted me-2"></i>
+                            Last Login
+                        </div>
+                        <div class="info-value">{{ profile.user.last_login[:16] if profile.user.last_login else 'Never' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Statistics -->
+        {% if profile.statistics %}
+        <div class="glass-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-bar text-primary me-2"></i>
+                    Account Statistics
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-icon text-primary">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ profile.statistics.total_loans or 0 }}</div>
+                            <div class="stat-label">Books Borrowed</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <div class="stat-icon text-success">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ profile.statistics.active_loans or 0 }}</div>
+                            <div class="stat-label">Currently Active</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <div class="stat-icon text-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">{{ profile.statistics.overdue_loans or 0 }}</div>
+                            <div class="stat-label">Overdue Loans</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <div class="stat-icon text-danger">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">${{ "%.2f"|format(profile.statistics.total_fines or 0) }}</div>
+                            <div class="stat-label">Total Fines</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Active Loans Warning -->
+        {% if profile.recent_loans %}
+        {% set active_loans = profile.recent_loans|selectattr('status', 'in', ['active', 'overdue'])|list %}
+        {% if active_loans %}
+        <div class="glass-card mb-4 border-warning">
+            <div class="card-header bg-warning bg-opacity-10">
+                <h5 class="card-title mb-0 text-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Active Loans Warning
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning border-0 bg-warning bg-opacity-10">
+                    <div class="d-flex align-items-center">
+                        <div class="alert-icon me-3">
+                            <i class="fas fa-exclamation-triangle fa-lg"></i>
+                        </div>
+                        <div>
+                            <strong>Important:</strong> This user has {{ active_loans|length }} active loan(s).<br>
+                            <small>Be careful when modifying user type or account status.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Outstanding Fines Warning -->
+        {% if profile.unpaid_fines %}
+        <div class="glass-card mb-4 border-danger">
+            <div class="card-header bg-danger bg-opacity-10">
+                <h5 class="card-title mb-0 text-danger">
+                    <i class="fas fa-dollar-sign me-2"></i>
+                    Outstanding Fines
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger border-0 bg-danger bg-opacity-10">
+                    <div class="d-flex align-items-center">
+                        <div class="alert-icon me-3">
+                            <i class="fas fa-dollar-sign fa-lg"></i>
+                        </div>
+                        <div>
+                            <strong>Outstanding Fines:</strong> ${{ "%.2f"|format(profile.unpaid_fines|sum(attribute='amount')) }}<br>
+                            <small>Consider resolving fines before making major account changes.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Help & Guidelines -->
+        <div class="glass-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-question-circle text-primary me-2"></i>
+                    Help & Guidelines
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="help-list">
+                    <div class="help-item">
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        <span>Required fields are marked with an asterisk (*)</span>
+                    </div>
+                    <div class="help-item">
+                        <i class="fas fa-envelope text-primary me-2"></i>
+                        <span>Email changes may require user verification</span>
+                    </div>
+                    <div class="help-item">
+                        <i class="fas fa-shield-alt text-warning me-2"></i>
+                        <span>Changing user type affects system permissions</span>
+                    </div>
+                    <div class="help-item">
+                        <i class="fas fa-bell text-success me-2"></i>
+                        <span>Notifications help keep users informed</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Modern form validation and user experience improvements
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const userTypeSelect = document.getElementById('user_type');
+    const originalUserType = '{{ profile.user.user_type }}';
+    
+    // Initialize form validation
+    initFormValidation();
+    
+    // User type change warning with modern styling
+    userTypeSelect.addEventListener('change', function() {
+        if (this.value !== originalUserType) {
+            showUserTypeWarning();
+        } else {
+            hideUserTypeWarning();
+        }
+    });
+    
+    // Enhanced form submission with loading state
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const currentEmail = '{{ profile.user.email }}';
+        const newEmail = document.getElementById('email').value;
+        const newUserType = userTypeSelect.value;
+        
+        if (newEmail !== currentEmail || newUserType !== originalUserType) {
+            showConfirmationDialog(() => {
+                submitFormWithLoading();
+            });
+        } else {
+            submitFormWithLoading();
+        }
+    });
+    
+    // Enhanced phone number formatting
+    const phoneInput = document.getElementById('phone');
+    phoneInput.addEventListener('input', formatPhoneNumber);
+    
+    // Functions
+    function initFormValidation() {
+        // Add floating label animation
+        const inputs = document.querySelectorAll('.modern-form-group input, .modern-form-group select, .modern-form-group textarea');
+        inputs.forEach(input => {
+            // Check if input has value on load
+            if (input.value) {
+                input.classList.add('has-value');
+            }
+            
+            input.addEventListener('input', function() {
+                if (this.value) {
+                    this.classList.add('has-value');
+                } else {
+                    this.classList.remove('has-value');
+                }
+            });
+            
+            input.addEventListener('focus', function() {
+                this.classList.add('focused');
+            });
+            
+            input.addEventListener('blur', function() {
+                this.classList.remove('focused');
+            });
+        });
+    }
+    
+    function showUserTypeWarning() {
+        hideUserTypeWarning(); // Remove existing warning
+        
+        const warning = document.createElement('div');
+        warning.className = 'form-help text-warning mt-2';
+        warning.innerHTML = `
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            Changing user type will affect system permissions.
+        `;
+        warning.id = 'userTypeWarning';
+        
+        userTypeSelect.parentNode.appendChild(warning);
+        
+        // Animate in
+        setTimeout(() => {
+            warning.style.opacity = '1';
+            warning.style.transform = 'translateY(0)';
+        }, 10);
+    }
+    
+    function hideUserTypeWarning() {
+        const existingWarning = document.getElementById('userTypeWarning');
+        if (existingWarning) {
+            existingWarning.remove();
+        }
+    }
+    
+    function showConfirmationDialog(callback) {
+        if (confirm('You are making significant changes to this user account. Are you sure you want to continue?')) {
+            callback();
+        }
+    }
+    
+    function submitFormWithLoading() {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        
+        // Show loading state
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving Changes...';
+        submitBtn.disabled = true;
+        
+        // Add loading overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'form-loading-overlay';
+        overlay.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i></div>';
+        form.appendChild(overlay);
+        
+        // Submit form
+        form.submit();
+    }
+    
+    function formatPhoneNumber() {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length >= 10) {
+            value = value.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3');
+        } else if (value.length >= 6) {
+            value = value.replace(/(\d{3})(\d{3})(\d{0,4})/, '($1) $2-$3');
+        } else if (value.length >= 3) {
+            value = value.replace(/(\d{3})(\d{0,3})/, '($1) $2');
+        }
+        this.value = value;
+    }
+});
+</script>
+
+<style>
+.form-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border-radius: var(--border-radius-lg);
+}
+
+.loading-spinner {
+    font-size: 1.5rem;
+    color: var(--primary-color);
+}
+
+#userTypeWarning {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+}
+</style>
+{% endblock %}

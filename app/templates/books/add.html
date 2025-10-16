@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+
+{% block title %}Add Book - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.add-book-page { }
+.add-book-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+.add-book-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 25px 25px;
+    animation: float 20s linear infinite;
+}
+.form-section {
+    background: var(--bg-secondary);
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    margin-bottom: 2rem;
+    border: 1px solid var(--border-color);
+}
+.guidelines-card {
+    position: sticky;
+    top: 2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="add-book-page">
+    <!-- Modern Add Book Header -->
+    <div class="add-book-header glass-effect">
+        <div style="position: relative; z-index: 2;">
+            <div class="btn-icon" style="background: rgba(255,255,255,0.2); width: 4rem; height: 4rem; font-size: 1.5rem; margin: 0 auto 1rem;">
+                <i class="fas fa-plus"></i>
+            </div>
+            <h1 class="display-5 mb-2 animate-slide-in-top">Add New Book</h1>
+            <p class="lead animate-slide-in-bottom opacity-75">Expand your library's collection</p>
+            <div class="mt-4">
+                {% if session.user_type in ['admin', 'librarian'] %}
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-glass me-2 tooltip-modern" 
+                   data-tooltip="Admin Dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('books.manage') }}" class="btn btn-glass">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Management
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card-modern animate-slide-in-left">
+                <h4 class="mb-4"><i class="fas fa-book me-2"></i>Book Information</h4>
+                
+                <form method="POST" class="needs-validation" novalidate>
+                    <!-- Basic Information -->
+                    <div class="form-section">
+                        <h6 class="text-secondary mb-3"><i class="fas fa-info-circle me-2"></i>Basic Information</h6>
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="text" class="form-control" id="title" name="title" 
+                                           placeholder="Enter book title" required>
+                                    <label for="title" class="form-label">
+                                        <i class="fas fa-book me-2"></i>Title *
+                                    </label>
+                                    <div class="invalid-feedback">Please enter the book title.</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="text" class="form-control" id="isbn" name="isbn" 
+                                           placeholder="978-0-123456-78-9">
+                                    <label for="isbn" class="form-label">
+                                        <i class="fas fa-barcode me-2"></i>ISBN
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-floating-modern mb-3">
+                            <input type="text" class="form-control" id="subtitle" name="subtitle" 
+                                   placeholder="Enter subtitle (optional)">
+                            <label for="subtitle" class="form-label">
+                                <i class="fas fa-heading me-2"></i>Subtitle
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Authors & Category -->
+                    <div class="form-section">
+                        <h6 class="text-secondary mb-3"><i class="fas fa-users me-2"></i>Authors & Classification</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="text" class="form-control" id="authors" name="authors" 
+                                           placeholder="John Doe, Jane Smith">
+                                    <label for="authors" class="form-label">
+                                        <i class="fas fa-user-edit me-2"></i>Authors
+                                    </label>
+                                </div>
+                                <small class="form-text text-muted mt-1">
+                                    <i class="fas fa-info-circle me-1"></i>Separate multiple authors with commas
+                                </small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-floating-modern">
+                                    <select class="form-select" id="category_id" name="category_id">
+                                        <option value="" disabled selected>Choose a category...</option>
+                                        {% for category in categories %}
+                                        <option value="{{ category.id }}">{{ category.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <label for="category_id" class="form-label">
+                                        <i class="fas fa-tags me-2"></i>Category
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Publication Details -->
+                    <div class="form-section">
+                        <h6 class="text-secondary mb-3"><i class="fas fa-building me-2"></i>Publication Details</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="input-group-modern">
+                                    <input type="text" class="form-control" id="publisher" name="publisher" 
+                                           placeholder="Publisher name" list="publisher-list">
+                                    <div class="input-group-text">
+                                        <i class="fas fa-building"></i>
+                                    </div>
+                                    <datalist id="publisher-list">
+                                        {% for publisher in publishers %}
+                                        <option value="{{ publisher.name }}">
+                                        {% endfor %}
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="number" class="form-control" id="publication_year" 
+                                           name="publication_year" min="1000" max="2030" 
+                                           placeholder="Year">
+                                    <label for="publication_year" class="form-label">
+                                        <i class="fas fa-calendar-alt me-2"></i>Year
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="number" class="form-control" id="pages" name="pages" 
+                                           min="1" placeholder="Number of pages">
+                                    <label for="pages" class="form-label">
+                                        <i class="fas fa-file-alt me-2"></i>Pages
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Physical Details -->
+                    <div class="form-section">
+                        <h6 class="text-secondary mb-3"><i class="fas fa-warehouse me-2"></i>Physical Details</h6>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="text" class="form-control" id="language" name="language" 
+                                           value="English" placeholder="Language">
+                                    <label for="language" class="form-label">
+                                        <i class="fas fa-globe me-2"></i>Language
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="text" class="form-control" id="location_shelf" 
+                                           name="location_shelf" placeholder="A-1-001">
+                                    <label for="location_shelf" class="form-label">
+                                        <i class="fas fa-map-marker-alt me-2"></i>Shelf Location
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-floating-modern">
+                                    <input type="number" class="form-control" id="total_copies" 
+                                           name="total_copies" value="1" min="1" required 
+                                           placeholder="Number of copies">
+                                    <label for="total_copies" class="form-label">
+                                        <i class="fas fa-copy me-2"></i>Total Copies *
+                                    </label>
+                                    <div class="invalid-feedback">Please enter the number of copies.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="form-section">
+                        <h6 class="text-secondary mb-3"><i class="fas fa-align-left me-2"></i>Description</h6>
+                        <div class="form-floating-modern">
+                            <textarea class="form-control" id="description" name="description" 
+                                      rows="4" placeholder="Brief description of the book..." 
+                                      style="height: 120px;"></textarea>
+                            <label for="description" class="form-label">
+                                <i class="fas fa-align-left me-2"></i>Book Description
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex gap-3 justify-content-end">
+                        <a href="{{ url_for('books.manage') }}" class="btn btn-modern btn-outline-modern">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-modern btn-gradient">
+                            <i class="fas fa-save me-2"></i>Add Book
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Guidelines</h5>
+            </div>
+            <div class="card-body">
+                <h6>Required Fields</h6>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success"></i> Title</li>
+                </ul>
+                
+                <h6 class="mt-3">ISBN Format</h6>
+                <p class="small text-muted">
+                    Use standard ISBN-10 or ISBN-13 format:
+                    <br>• ISBN-10: 0-123456-78-9
+                    <br>• ISBN-13: 978-0-123456-78-9
+                </p>
+                
+                <h6 class="mt-3">Authors</h6>
+                <p class="small text-muted">
+                    Enter author names separated by commas. New authors will be created automatically.
+                </p>
+                
+                <h6 class="mt-3">Publisher</h6>
+                <p class="small text-muted">
+                    You can select from existing publishers or type a new one. New publishers will be created automatically.
+                </p>
+                
+                <h6 class="mt-3">Shelf Location</h6>
+                <p class="small text-muted">
+                    Use your library's shelf coding system. Example: A-1-001 (Section-Shelf-Position)
+                </p>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-lightbulb"></i> Quick Tips</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled small">
+                    <li><i class="fas fa-arrow-right text-primary"></i> Check for duplicates before adding</li>
+                    <li><i class="fas fa-arrow-right text-primary"></i> Use consistent naming for authors</li>
+                    <li><i class="fas fa-arrow-right text-primary"></i> Verify ISBN accuracy</li>
+                    <li><i class="fas fa-arrow-right text-primary"></i> Add meaningful descriptions</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-format ISBN input
+document.getElementById('isbn').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/[^\d]/g, '');
+    if (value.length === 10) {
+        e.target.value = value.replace(/(\d{1})(\d{6})(\d{2})(\d{1})/, '$1-$2-$3-$4');
+    } else if (value.length === 13) {
+        e.target.value = value.replace(/(\d{3})(\d{1})(\d{6})(\d{2})(\d{1})/, '$1-$2-$3-$4-$5');
+    }
+});
+
+// Validate form before submission
+document.querySelector('form').addEventListener('submit', function(e) {
+    const title = document.getElementById('title').value.trim();
+    if (!title) {
+        alert('Please enter a book title.');
+        e.preventDefault();
+        return false;
+    }
+    
+    const totalCopies = parseInt(document.getElementById('total_copies').value);
+    if (totalCopies < 1) {
+        alert('Total copies must be at least 1.');
+        e.preventDefault();
+        return false;
+    }
+    
+    return true;
+});
+</script>
+{% endblock %}

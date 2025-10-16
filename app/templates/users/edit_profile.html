@@ -1,0 +1,522 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile - Library Management System{% endblock %}
+
+{% block content %}
+<!-- Modern Page Header -->
+<div class="modern-header glass-card mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <div class="header-content">
+            <div class="header-icon text-primary">
+                <i class="fas fa-user-edit"></i>
+            </div>
+            <div>
+                <h1 class="header-title mb-0">Edit Profile</h1>
+                <p class="header-subtitle mb-0">Update your personal information and preferences</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Back to Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="glass-card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-edit text-primary me-2"></i>
+                    Personal Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="modern-form needs-validation" novalidate>
+                    <!-- Basic Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-user me-2"></i>
+                            Basic Information
+                        </h6>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="first_name" name="first_name" 
+                                           value="{{ profile.user.first_name }}" required>
+                                    <label for="first_name" class="floating-label">
+                                        <i class="fas fa-user me-1"></i>First Name *
+                                    </label>
+                                    <div class="invalid-feedback">
+                                        Please provide your first name.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="modern-form-group">
+                                    <input type="text" class="form-control" id="last_name" name="last_name" 
+                                           value="{{ profile.user.last_name }}" required>
+                                    <label for="last_name" class="floating-label">
+                                        <i class="fas fa-user me-1"></i>Last Name *
+                                    </label>
+                                    <div class="invalid-feedback">
+                                        Please provide your last name.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="modern-form-group">
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ profile.user.email }}" required>
+                            <label for="email" class="floating-label">
+                                <i class="fas fa-envelope me-1"></i>Email Address *
+                            </label>
+                            <div class="form-help text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Used for account notifications and login
+                            </div>
+                            <div class="invalid-feedback">
+                                Please provide a valid email address.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Contact Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-address-book me-2"></i>
+                            Contact Information
+                        </h6>
+                        
+                        <div class="modern-form-group">
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   value="{{ profile.user.phone or '' }}" placeholder="e.g., (555) 123-4567">
+                            <label for="phone" class="floating-label">
+                                <i class="fas fa-phone me-1"></i>Phone Number
+                            </label>
+                            <div class="form-help text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Optional - used for library notifications
+                            </div>
+                        </div>
+                        
+                        <div class="modern-form-group">
+                            <textarea class="form-control" id="address" name="address" rows="3" 
+                                      placeholder="Enter your full address">{{ profile.user.address or '' }}</textarea>
+                            <label for="address" class="floating-label">
+                                <i class="fas fa-map-marker-alt me-1"></i>Address
+                            </label>
+                            <div class="form-help text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Optional - used for postal notifications if needed
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Information Section -->
+                    <div class="form-section">
+                        <h6 class="section-title">
+                            <i class="fas fa-id-card me-2"></i>
+                            Account Information
+                        </h6>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="modern-form-group readonly">
+                                    <input type="text" class="form-control" value="{{ profile.user.username }}" readonly>
+                                    <label class="floating-label">
+                                        <i class="fas fa-at me-1"></i>Username
+                                    </label>
+                                    <div class="form-help text-muted">
+                                        <i class="fas fa-lock me-1"></i>
+                                        Username cannot be changed
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="modern-form-group readonly">
+                                    <input type="text" class="form-control" value="{{ profile.user.user_type.title() }}" readonly>
+                                    <label class="floating-label">
+                                        <i class="fas fa-user-shield me-1"></i>Account Type
+                                    </label>
+                                    <div class="form-help text-muted">
+                                        <i class="fas fa-user-cog me-1"></i>
+                                        Contact an administrator to change
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if profile.user.membership_expires %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="modern-form-group readonly">
+                                    <input type="text" class="form-control" value="{{ profile.user.membership_expires }}" readonly>
+                                    <label class="floating-label">
+                                        <i class="fas fa-calendar-times me-1"></i>Membership Expires
+                                    </label>
+                                    <div class="form-help text-muted">
+                                        <i class="fas fa-phone me-1"></i>
+                                        Contact library staff to extend
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="modern-form-group readonly">
+                                    <input type="text" class="form-control" 
+                                           value="{{ profile.user.registration_date.split(' ')[0] if profile.user.registration_date else 'N/A' }}" readonly>
+                                    <label class="floating-label">
+                                        <i class="fas fa-calendar-plus me-1"></i>Member Since
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                        <a href="{{ url_for('users.profile') }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Additional Options Card -->
+        <div class="glass-card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-cogs text-primary me-2"></i>
+                    Additional Account Options
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="option-card">
+                            <div class="option-icon text-primary">
+                                <i class="fas fa-key"></i>
+                            </div>
+                            <div class="option-content">
+                                <h6 class="option-title">Password Management</h6>
+                                <p class="option-description">Update your account password using our secure password change form.</p>
+                                <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-key me-1"></i>Change Password
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="option-card">
+                            <div class="option-icon text-success">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="option-content">
+                                <h6 class="option-title">Account Privacy</h6>
+                                <p class="option-description">Your personal information is kept secure and used only for library services.</p>
+                                <div class="privacy-note">
+                                    <i class="fas fa-check-circle text-success me-1"></i>
+                                    <small>We respect your privacy and follow data protection guidelines.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Modern profile edit functionality
+document.addEventListener('DOMContentLoaded', function() {
+    initializeModernForms();
+    setupFormValidation();
+    setupPhoneFormatting();
+});
+
+function initializeModernForms() {
+    // Initialize floating labels
+    const inputs = document.querySelectorAll('.modern-form-group input, .modern-form-group textarea');
+    inputs.forEach(input => {
+        // Check if input has value on load (including readonly fields)
+        if (input.value) {
+            input.classList.add('has-value');
+        }
+        
+        // Skip events for readonly fields
+        if (input.readOnly) {
+            return;
+        }
+        
+        input.addEventListener('input', function() {
+            if (this.value) {
+                this.classList.add('has-value');
+            } else {
+                this.classList.remove('has-value');
+            }
+        });
+        
+        input.addEventListener('focus', function() {
+            this.classList.add('focused');
+        });
+        
+        input.addEventListener('blur', function() {
+            this.classList.remove('focused');
+        });
+    });
+}
+
+function setupFormValidation() {
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (validateForm()) {
+                submitFormWithLoading();
+            }
+        });
+    }
+}
+
+function validateForm() {
+    const firstName = document.getElementById('first_name').value.trim();
+    const lastName = document.getElementById('last_name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    
+    // Required field validation
+    if (!firstName) {
+        showFormError('first_name', 'Please provide your first name.');
+        return false;
+    }
+    
+    if (!lastName) {
+        showFormError('last_name', 'Please provide your last name.');
+        return false;
+    }
+    
+    if (!email) {
+        showFormError('email', 'Please provide your email address.');
+        return false;
+    }
+    
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        showFormError('email', 'Please enter a valid email address.');
+        return false;
+    }
+    
+    // Phone validation (if provided)
+    if (phone) {
+        const phoneRegex = /^[\+]?[(]?[\d\s\-\(\)\+]{10,}$/;
+        if (!phoneRegex.test(phone.replace(/\s/g, ''))) {
+            showFormError('phone', 'Please enter a valid phone number.');
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+function showFormError(fieldId, message) {
+    const field = document.getElementById(fieldId);
+    const formGroup = field.closest('.modern-form-group');
+    
+    // Add error class
+    field.classList.add('is-invalid');
+    
+    // Show error message
+    let feedback = formGroup.querySelector('.invalid-feedback');
+    if (feedback) {
+        feedback.textContent = message;
+        feedback.style.display = 'block';
+    }
+    
+    // Focus the field
+    field.focus();
+    
+    // Remove error after user starts typing
+    field.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+        const feedback = this.closest('.modern-form-group').querySelector('.invalid-feedback');
+        if (feedback) {
+            feedback.style.display = 'none';
+        }
+    }, { once: true });
+}
+
+function submitFormWithLoading() {
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    // Show loading state
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving Changes...';
+    submitBtn.disabled = true;
+    
+    // Add loading overlay to form
+    const overlay = document.createElement('div');
+    overlay.className = 'form-loading-overlay';
+    overlay.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i></div>';
+    form.appendChild(overlay);
+    
+    // Submit form
+    form.submit();
+}
+
+function setupPhoneFormatting() {
+    const phoneInput = document.getElementById('phone');
+    if (phoneInput) {
+        phoneInput.addEventListener('input', function() {
+            let value = this.value.replace(/\D/g, '');
+            
+            // Format as (XXX) XXX-XXXX
+            if (value.length >= 6) {
+                value = value.replace(/(\d{3})(\d{3})(\d{0,4})/, '($1) $2-$3');
+            } else if (value.length >= 3) {
+                value = value.replace(/(\d{3})(\d{0,3})/, '($1) $2');
+            }
+            
+            this.value = value;
+        });
+    }
+}
+
+// Add keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl/Cmd + S to save
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        const form = document.querySelector('form');
+        if (form) {
+            form.dispatchEvent(new Event('submit'));
+        }
+    }
+});
+</script>
+
+<style>
+.modern-form-group.readonly {
+    opacity: 0.8;
+}
+
+.modern-form-group.readonly .form-control {
+    background-color: var(--input-readonly-bg, #f8f9fa);
+    border-color: var(--border-color);
+    cursor: not-allowed;
+}
+
+.option-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.option-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-color);
+}
+
+.option-icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background: currentColor;
+    opacity: 0.1;
+    position: relative;
+}
+
+.option-icon i {
+    position: relative;
+    z-index: 1;
+    opacity: 1;
+}
+
+.option-content {
+    flex: 1;
+}
+
+.option-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.option-description {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin-bottom: 1rem;
+}
+
+.privacy-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+}
+
+.privacy-note small {
+    line-height: 1.4;
+}
+
+.form-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    border-radius: var(--border-radius-lg);
+}
+
+.loading-spinner {
+    font-size: 1.5rem;
+    color: var(--primary-color);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .option-card {
+        padding: 1rem;
+        text-align: center;
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .option-icon {
+        margin-bottom: 0.5rem;
+    }
+}
+</style>
+{% endblock %}

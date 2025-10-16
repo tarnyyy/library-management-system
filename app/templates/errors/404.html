@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found - Library Management System{% endblock %}
+
+{% block extra_css %}{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="error-card animate-slide-in-bottom">
+        <div class="btn-icon" style="background: var(--gradient-primary); width: 5rem; height: 5rem; font-size: 2rem; margin: 0 auto 2rem; color: white;">
+            <i class="fas fa-search"></i>
+        </div>
+        
+        <div class="error-number">404</div>
+        <h2 class="mb-3">Page Not Found</h2>
+        <p class="lead text-muted mb-4">The page you're looking for seems to have wandered off into the digital library stacks.</p>
+        
+        <div class="d-flex gap-3 justify-content-center">
+            <a href="{{ url_for('index') }}" class="btn btn-modern btn-gradient">
+                <i class="fas fa-home me-2"></i>Go Home
+            </a>
+            <button onclick="history.back()" class="btn btn-modern btn-outline-modern">
+                <i class="fas fa-arrow-left me-2"></i>Go Back
+            </button>
+        </div>
+        
+        <div class="mt-4">
+            <small class="text-muted">
+                <i class="fas fa-lightbulb me-1"></i>
+                Try checking the URL or use the navigation menu above.
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}

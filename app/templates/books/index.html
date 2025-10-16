@@ -1,0 +1,480 @@
+{% extends "base.html" %}
+
+{% block title %}Books - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.books-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 3rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+.books-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 15px 15px;
+    animation: float 25s linear infinite;
+}
+.search-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    backdrop-filter: blur(10px);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow-lg);
+}
+.book-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    height: 100%;
+    transition: var(--transition-smooth);
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+}
+.book-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-2xl);
+    border-color: var(--primary-color);
+}
+.book-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--gradient-primary);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.book-card:hover::before {
+    opacity: 1;
+}
+.availability-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: none;
+}
+.availability-available {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+.availability-unavailable {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+.quick-search {
+    position: relative;
+    max-width: 600px;
+    margin: 0 auto;
+}
+.search-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-top: none;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    backdrop-filter: blur(10px);
+    z-index: 100;
+    display: none;
+}
+.search-suggestion {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+.search-suggestion:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+.search-suggestion:last-child {
+    border-bottom: none;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Modern Books Header -->
+<div class="books-header glass-effect animate-slide-in-top">
+    <div class="container" style="position: relative; z-index: 2;">
+        <div class="text-center">
+            <div class="btn-icon" style="background: rgba(255,255,255,0.2); width: 5rem; height: 5rem; font-size: 2rem; margin: 0 auto 1.5rem;">
+                <i class="fas fa-book-open"></i>
+            </div>
+            <h1 class="display-4 mb-3 animate-slide-in-bottom">Explore Our Collection</h1>
+            <p class="lead mb-4 opacity-90 animate-slide-in-bottom" style="animation-delay: 0.1s;">
+                Discover thousands of books across all genres and topics
+            </p>
+            
+            <!-- Quick Search -->
+            <div class="quick-search animate-slide-in-bottom" style="animation-delay: 0.2s;">
+                <form method="GET" action="{{ url_for('books.index') }}" class="d-flex">
+                    <div class="input-group">
+                        <input type="text" class="form-control form-control-lg" id="quickSearch" name="search" 
+                               value="{{ search }}" placeholder="Quick search by title, author, or ISBN..." 
+                               style="background: rgba(255,255,255,0.9); border: none;">
+                        <button class="btn btn-modern btn-outline-modern" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+                <div class="search-suggestions" id="searchSuggestions"></div>
+            </div>
+            
+            {% if session.user_type in ['admin', 'librarian'] %}
+            <div class="mt-4 animate-slide-in-bottom" style="animation-delay: 0.3s;">
+                    <a href="{{ url_for('books.add_book') }}" class="btn btn-modern btn-outline-modern btn-lg">
+                    <i class="fas fa-plus me-2"></i>Add New Book
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Search and Filters -->
+<div class="search-card animate-slide-in-right">
+    <div class="flex-between mb-4">
+        <h5 class="mb-0">
+            <i class="fas fa-sliders-h me-2" style="color: var(--primary-color);"></i>
+            Advanced Filters
+        </h5>
+        <button class="btn-icon btn-glass" id="toggleFilters" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+    </div>
+    
+    <div class="collapse show" id="advancedFilters">
+        <form method="GET" action="{{ url_for('books.index') }}" id="filterForm">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <div class="form-floating-modern">
+                        <input type="text" class="form-control" id="search" name="search" 
+                               value="{{ search }}" placeholder="Search books...">
+                        <label for="search" class="form-label">
+                            <i class="fas fa-search me-2"></i>Search Books
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="form-floating-modern">
+                        <select class="form-select" id="category" name="category">
+                            <option value="">All Categories</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}" 
+                                    {% if selected_category == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <label for="category" class="form-label">
+                            <i class="fas fa-tags me-2"></i>Category
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="form-check-modern">
+                        <input class="form-check-input" type="checkbox" id="available_only" 
+                               name="available_only" value="1" {% if available_only %}checked{% endif %}>
+                        <label class="form-check-label" for="available_only">
+                            <i class="fas fa-check-circle me-2"></i>Available only
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <button type="submit" class="btn btn-modern btn-gradient w-100">
+                        <i class="fas fa-filter me-2"></i>Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Books Grid -->
+<div class="row book-grid">
+    {% if books %}
+        {% for book in books %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="book-card animate-fade-in" style="animation-delay: {{ (loop.index0 * 0.1) }}s;">
+                <!-- Availability Badge -->
+                {% if book.available_copies > 0 %}
+                <div class="availability-badge availability-available">
+                    <i class="fas fa-check-circle me-1"></i>{{ book.available_copies }} Available
+                </div>
+                {% else %}
+                <div class="availability-badge availability-unavailable">
+                    <i class="fas fa-times-circle me-1"></i>Unavailable
+                </div>
+                {% endif %}
+                
+                <div class="d-flex flex-column h-100" style="padding-top: 2rem;">
+                    <!-- Book Title -->
+                    <h5 class="mb-2 fw-bold">
+                        <i class="fas fa-book me-2" style="color: var(--primary-color);"></i>
+                        {{ book.title }}
+                    </h5>
+                    
+                    <!-- Author -->
+                    {% if book.authors %}
+                    <h6 class="text-muted mb-3">
+                        <i class="fas fa-user me-2"></i>by {{ book.authors }}
+                    </h6>
+                    {% endif %}
+                    
+                    <!-- Book Details -->
+                    <div class="flex-grow-1 mb-4">
+                        {% if book.category_name %}
+                        <div class="mb-3">
+                            <span class="badge-modern badge-info">
+                                <i class="fas fa-tag me-1"></i>{{ book.category_name }}
+                            </span>
+                        </div>
+                        {% endif %}
+                        
+                        {% if book.isbn %}
+                        <div class="text-muted small">
+                            <i class="fas fa-barcode me-2"></i>
+                            <strong>ISBN:</strong> {{ book.isbn }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="mt-auto">
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('books.detail', book_id=book.id) }}" 
+                               class="btn btn-modern btn-outline-modern">
+                                <i class="fas fa-eye me-2"></i>View Details
+                            </a>
+                            {% if book.available_copies > 0 %}
+                            <form method="POST" action="{{ url_for('books.borrow', book_id=book.id) }}">
+                                <button type="submit" class="btn btn-modern btn-gradient w-100">
+                                    <i class="fas fa-hand-holding me-2"></i>Borrow Now
+                                </button>
+                            </form>
+                            {% else %}
+                            <button type="button" class="btn btn-modern btn-secondary" 
+                                    onclick="showNotification('Reservation feature coming soon!', 'info')">
+                                <i class="fas fa-clock me-2"></i>Join Waitlist
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="text-center py-5 animate-fade-in">
+                <div class="btn-icon" style="background: rgba(156, 163, 175, 0.1); color: #9ca3af; width: 5rem; height: 5rem; font-size: 2rem; margin: 0 auto 2rem;">
+                    <i class="fas fa-book"></i>
+                </div>
+                <h4 class="mb-3">No Books Found</h4>
+                <p class="text-muted mb-4">
+                    {% if search %}
+                        No books match your search criteria. Try adjusting your search terms or filters.
+                    {% else %}
+                        No books are currently available in the library.
+                    {% endif %}
+                </p>
+                {% if search %}
+                <a href="{{ url_for('books.index') }}" class="btn btn-modern btn-gradient">
+                    <i class="fas fa-list me-2"></i>View All Books
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Pagination -->
+{% if pagination and pagination.pages > 1 and not search %}
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="pagination-info">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i>
+                    Showing {{ ((pagination.page - 1) * pagination.per_page + 1) }} - 
+                    {{ (pagination.page * pagination.per_page if pagination.page * pagination.per_page < pagination.total else pagination.total) }} 
+                    of {{ pagination.total }} books
+                </small>
+            </div>
+            <div class="pagination-jump d-none d-md-block">
+                <small class="text-muted me-2">Jump to page:</small>
+                <select class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="jumpToPage(this.value)">
+                    {% for page_num in range(1, pagination.pages + 1) %}
+                    <option value="{{ page_num }}" {% if page_num == pagination.page %}selected{% endif %}>
+                        {{ page_num }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        
+        <nav aria-label="Book pagination">
+            <ul class="pagination justify-content-center flex-wrap">
+                <!-- First Page -->
+                {% if pagination.page > 3 %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ build_pagination_url(1) }}" title="First Page">
+                        <i class="fas fa-angle-double-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                <!-- Previous Page -->
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    {% if pagination.has_prev %}
+                    <a class="page-link" href="{{ build_pagination_url(pagination.prev_num) }}" title="Previous Page">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </a>
+                    {% else %}
+                    <span class="page-link">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </span>
+                    {% endif %}
+                </li>
+                
+                <!-- Page Numbers -->
+                {% for page_num in pagination.page_range %}
+                <li class="page-item {{ 'active' if page_num == pagination.page }}">
+                    {% if page_num == pagination.page %}
+                    <span class="page-link">
+                        {{ page_num }}
+                        <span class="visually-hidden">(current)</span>
+                    </span>
+                    {% else %}
+                    <a class="page-link" href="{{ build_pagination_url(page_num) }}">
+                        {{ page_num }}
+                    </a>
+                    {% endif %}
+                </li>
+                {% endfor %}
+                
+                <!-- Next Page -->
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    {% if pagination.has_next %}
+                    <a class="page-link" href="{{ build_pagination_url(pagination.next_num) }}" title="Next Page">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </a>
+                    {% else %}
+                    <span class="page-link">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </span>
+                    {% endif %}
+                </li>
+                
+                <!-- Last Page -->
+                {% if pagination.page < pagination.pages - 2 %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ build_pagination_url(pagination.pages) }}" title="Last Page">
+                        <i class="fas fa-angle-double-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        
+        <div class="text-center mt-3">
+            <small class="text-muted">
+                <i class="fas fa-layer-group"></i> Page {{ pagination.page }} of {{ pagination.pages }}
+            </small>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+<!-- Pagination Helper Functions -->
+{% macro build_pagination_url(page_num) %}
+    {{ url_for('books.index', page=page_num, 
+        search=search if search else '', 
+        category=selected_category if selected_category else '', 
+        available_only=1 if available_only else '') }}
+{% endmacro %}
+
+{% block extra_js %}
+<script>
+// Auto-submit form on filter changes
+document.getElementById('category').addEventListener('change', function() {
+    this.form.submit();
+});
+
+document.getElementById('available_only').addEventListener('change', function() {
+    this.form.submit();
+});
+
+// Jump to page function
+function jumpToPage(pageNum) {
+    if (pageNum && pageNum != {{ pagination.page if pagination else 1 }}) {
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.set('page', pageNum);
+        window.location.href = currentUrl.toString();
+    }
+}
+
+// Pagination keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Only if not typing in an input field
+    if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+        {% if pagination %}
+        // Left arrow or 'p' for previous page
+        if ((e.key === 'ArrowLeft' || e.key === 'p') && {{ 'true' if pagination.has_prev else 'false' }}) {
+            window.location.href = '{{ build_pagination_url(pagination.prev_num) if pagination.has_prev else "#" }}';
+            e.preventDefault();
+        }
+        // Right arrow or 'n' for next page
+        else if ((e.key === 'ArrowRight' || e.key === 'n') && {{ 'true' if pagination.has_next else 'false' }}) {
+            window.location.href = '{{ build_pagination_url(pagination.next_num) if pagination.has_next else "#" }}';
+            e.preventDefault();
+        }
+        // Home key for first page
+        else if (e.key === 'Home' && {{ pagination.page if pagination else 1 }} > 1) {
+            window.location.href = '{{ build_pagination_url(1) }}';
+            e.preventDefault();
+        }
+        // End key for last page
+        else if (e.key === 'End' && {{ pagination.page if pagination else 1 }} < {{ pagination.pages if pagination else 1 }}) {
+            window.location.href = '{{ build_pagination_url(pagination.pages) if pagination else "#" }}';
+            e.preventDefault();
+        }
+        {% endif %}
+    }
+});
+
+// Show pagination shortcuts help on hover
+document.addEventListener('DOMContentLoaded', function() {
+    const paginationNav = document.querySelector('nav[aria-label="Book pagination"]');
+    if (paginationNav) {
+        paginationNav.setAttribute('title', 'Keyboard shortcuts: ← or P (previous), → or N (next), Home (first), End (last)');
+    }
+});
+</script>
+{% endblock %}

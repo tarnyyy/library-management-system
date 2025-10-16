@@ -1,0 +1,804 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.user.first_name }} {{ profile.user.last_name }} - User Details{% endblock %}
+
+{% block extra_css %}
+<style>
+.user-details-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+.user-details-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 15px 15px;
+    animation: float 25s linear infinite;
+}
+.user-avatar {
+    width: 5rem;
+    height: 5rem;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    margin: 0 auto 1rem;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+}
+.info-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    backdrop-filter: blur(10px);
+    transition: var(--transition-smooth);
+}
+.info-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-xl);
+}
+.stat-card {
+    text-align: center;
+    padding: 1.5rem;
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    transition: var(--transition-smooth);
+    backdrop-filter: blur(10px);
+}
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+}
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.action-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    backdrop-filter: blur(10px);
+}
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+.status-active {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+    border: 1px solid rgba(34, 197, 94, 0.2);
+}
+.status-blocked {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+.status-hold {
+    background: rgba(251, 191, 36, 0.1);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.2);
+}
+.info-table {
+    background: transparent;
+}
+.info-table td {
+    border: none;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.info-table td:first-child {
+    font-weight: 600;
+    color: var(--text-muted);
+    width: 40%;
+}
+.danger-zone {
+    background: rgba(239, 68, 68, 0.05);
+    border: 1px solid rgba(239, 68, 68, 0.1);
+    border-radius: var(--radius-lg);
+    padding: 1rem;
+    margin-top: 2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Modern User Header -->
+<div class="user-details-header glass-effect animate-slide-in-top">
+    <div class="container" style="position: relative; z-index: 2;">
+        <div class="text-center mb-4">
+            <div class="user-avatar animate-scale-in">
+                <i class="fas fa-user"></i>
+            </div>
+            <h1 class="display-5 mb-2">{{ profile.user.first_name }} {{ profile.user.last_name }}</h1>
+            <div class="mb-3">
+                {% if profile.user.is_blocked %}
+                    <span class="status-indicator status-blocked">
+                        <i class="fas fa-ban me-2"></i>Blocked
+                    </span>
+                {% elif profile.user.is_on_hold %}
+                    <span class="status-indicator status-hold">
+                        <i class="fas fa-pause me-2"></i>On Hold
+                    </span>
+                {% else %}
+                    <span class="status-indicator status-active">
+                        <i class="fas fa-check-circle me-2"></i>Active
+                    </span>
+                {% endif %}
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <button type="button" class="btn btn-modern btn-outline-modern" onclick="history.back()" title="Go Back">
+                    <i class="fas fa-arrow-left me-2"></i>Back
+                </button>
+                <a href="{{ url_for('admin.manage_users') }}" class="btn btn-modern btn-outline-modern" title="All Users">
+                    <i class="fas fa-users me-2"></i>All Users
+                </a>
+                <a href="{{ url_for('admin.edit_user', user_id=profile.user.id) }}" class="btn btn-modern btn-gradient" title="Edit User">
+                    <i class="fas fa-edit me-2"></i>Edit
+                </a>
+                
+                <!-- Quick Actions for non-admin users -->
+                {% if profile.user.user_type != 'admin' %}
+                    {% if profile.user.is_blocked %}
+                        <button type="button" class="btn btn-modern btn-success" 
+                                onclick="quickUnblock({{ profile.user.id }}, '{{ profile.user.first_name }} {{ profile.user.last_name }}')"
+                                title="Unblock User">
+                            <i class="fas fa-unlock me-2"></i>Unblock
+                        </button>
+                    {% elif profile.user.is_on_hold %}
+                        <button type="button" class="btn btn-modern btn-info" 
+                                onclick="quickRemoveHold({{ profile.user.id }}, '{{ profile.user.first_name }} {{ profile.user.last_name }}')"
+                                title="Remove Hold">
+                            <i class="fas fa-play me-2"></i>Remove Hold
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-modern btn-warning" 
+                                onclick="quickHold({{ profile.user.id }}, '{{ profile.user.first_name }} {{ profile.user.last_name }}')"
+                                title="Put on Hold">
+                            <i class="fas fa-pause me-2"></i>Hold
+                        </button>
+                        <button type="button" class="btn btn-modern btn-danger" 
+                                onclick="quickBlock({{ profile.user.id }}, '{{ profile.user.first_name }} {{ profile.user.last_name }}')"
+                                title="Block User">
+                            <i class="fas fa-ban me-2"></i>Block
+                        </button>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Information Cards -->
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <!-- Basic Information -->
+        <div class="info-card animate-slide-in-left">
+            <div class="flex-between mb-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-circle me-2" style="color: var(--primary-color);"></i>
+                    Basic Information
+                </h5>
+                <div class="btn-icon btn-glass" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                    <i class="fas fa-info"></i>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="info-table table">
+                        <tr>
+                            <td>Full Name</td>
+                            <td>{{ profile.user.first_name }} {{ profile.user.last_name }}</td>
+                        </tr>
+                        <tr>
+                            <td>Username</td>
+                            <td>{{ profile.user.username or 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <td>Email</td>
+                            <td>{{ profile.user.email }}</td>
+                        </tr>
+                        <tr>
+                            <td>Phone</td>
+                            <td>{{ profile.user.phone or 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <td>Address</td>
+                            <td>{{ profile.user.address or 'N/A' }}</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="info-table table">
+                        <tr>
+                            <td>User Type</td>
+                            <td>
+                                <span class="badge-modern {% if profile.user.user_type == 'admin' %}badge-danger{% elif profile.user.user_type == 'librarian' %}badge-warning{% else %}badge-primary{% endif %}">
+                                    {{ profile.user.user_type.title() }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Join Date</td>
+                            <td>{{ profile.user.date_created[:10] if profile.user.date_created else 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <td>Last Login</td>
+                            <td>{{ profile.user.last_login[:16] if profile.user.last_login else 'Never' }}</td>
+                        </tr>
+                        <tr>
+                            <td>Membership Expires</td>
+                            <td>{{ profile.user.membership_expires if profile.user.membership_expires else 'N/A' }}</td>
+                        </tr>
+                        {% if profile.user.is_blocked %}
+                        <tr>
+                            <td>Blocked Date</td>
+                            <td class="text-danger">{{ profile.user.blocked_date[:10] if profile.user.blocked_date else 'N/A' }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Statistics -->
+        {% if profile.statistics %}
+        <div class="info-card animate-slide-in-left" style="animation-delay: 0.1s;">
+            <div class="flex-between mb-4">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2" style="color: var(--primary-color);"></i>
+                    Library Statistics
+                </h5>
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <div class="stat-card animate-scale-in">
+                        <div class="btn-icon mb-2" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; width: 3rem; height: 3rem;">
+                            <i class="fas fa-books"></i>
+                        </div>
+                        <div class="stat-number" style="color: #3b82f6;">{{ profile.statistics.total_loans or 0 }}</div>
+                        <small class="text-muted">Total Books Borrowed</small>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-card animate-scale-in" style="animation-delay: 0.1s;">
+                        <div class="btn-icon mb-2" style="background: rgba(34, 197, 94, 0.1); color: #22c55e; width: 3rem; height: 3rem;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-number" style="color: #22c55e;">{{ profile.statistics.active_loans or 0 }}</div>
+                        <small class="text-muted">Currently Active</small>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-card animate-scale-in" style="animation-delay: 0.2s;">
+                        <div class="btn-icon mb-2" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; width: 3rem; height: 3rem;">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-number" style="color: #fbbf24;">{{ profile.statistics.overdue_loans or 0 }}</div>
+                        <small class="text-muted">Overdue Loans</small>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="stat-card animate-scale-in" style="animation-delay: 0.3s;">
+                        <div class="btn-icon mb-2" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; width: 3rem; height: 3rem;">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-number" style="color: #ef4444;">${{ "%.2f"|format(profile.statistics.total_fines or 0) }}</div>
+                        <small class="text-muted">Total Fines</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Current Loans -->
+        {% if profile.recent_loans %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Current Loans</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Loan Date</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in profile.recent_loans %}
+                            {% if loan.status in ['active', 'overdue'] %}
+                            <tr>
+                                <td>{{ loan.title }}</td>
+                                <td>{{ loan.loan_date }}</td>
+                                <td>{{ loan.due_date }}</td>
+                                <td>
+                                    <span class="badge bg-{% if loan.status == 'overdue' %}danger{% else %}success{% endif %} text-white">
+                                        {{ loan.status.title() }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Unpaid Fines -->
+        {% if profile.unpaid_fines %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Unpaid Fines</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Fine Amount</th>
+                                <th>Reason</th>
+                                <th>Date Issued</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fine in profile.unpaid_fines %}
+                            <tr>
+                                <td>{{ fine.title or 'Unknown' }}</td>
+                                <td class="text-danger font-weight-bold">${{ "%.2f"|format(fine.amount) }}</td>
+                                <td>{{ fine.reason }}</td>
+                                <td>{{ fine.date_issued }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <strong class="text-danger">Total Outstanding: ${{ "%.2f"|format(profile.unpaid_fines|sum(attribute='amount')) }}</strong>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Actions Panel -->
+    <div class="col-lg-4">
+        <div class="action-card animate-slide-in-right">
+            <div class="flex-between mb-4">
+                <h5 class="mb-0">
+                    <i class="fas fa-tools me-2" style="color: var(--primary-color);"></i>
+                    Admin Actions
+                </h5>
+                <div class="btn-icon btn-glass" style="width: 2rem; height: 2rem; font-size: 0.8rem;">
+                    <i class="fas fa-cog"></i>
+                </div>
+            </div>
+            
+            {% if not profile.user.is_blocked and not profile.user.is_on_hold %}
+            <!-- Block User -->
+            <form method="POST" action="{{ url_for('admin.block_user', user_id=profile.user.id) }}" class="mb-4">
+                <div class="form-floating-modern mb-3">
+                    <textarea class="form-control" id="block_reason" name="reason" 
+                              placeholder="Reason for blocking (optional)..." rows="3" style="min-height: 80px;"></textarea>
+                    <label for="block_reason" class="form-label">
+                        <i class="fas fa-ban me-2"></i>Block Reason
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-modern btn-danger w-100 mb-3" 
+                        onclick="return confirm('Are you sure you want to block this user?')">
+                    <i class="fas fa-ban me-2"></i>Block User
+                </button>
+            </form>
+
+            <!-- Put on Hold -->
+            <form method="POST" action="{{ url_for('admin.hold_user', user_id=profile.user.id) }}" class="mb-4">
+                <div class="form-floating-modern mb-3">
+                    <textarea class="form-control" id="hold_reason" name="reason" 
+                              placeholder="Reason for hold (optional)..." rows="3" style="min-height: 80px;"></textarea>
+                    <label for="hold_reason" class="form-label">
+                        <i class="fas fa-pause me-2"></i>Hold Reason
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-modern btn-warning w-100"
+                        onclick="return confirm('Are you sure you want to put this user on hold?')">
+                    <i class="fas fa-pause me-2"></i>Put on Hold
+                </button>
+            </form>
+            {% else %}
+            <!-- Unblock or Remove Hold -->
+            {% if profile.user.is_blocked %}
+            <form method="POST" action="{{ url_for('admin.unblock_user', user_id=profile.user.id) }}" class="mb-4">
+                <div class="alert-modern" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); margin-bottom: 1rem;">
+                    <div class="flex-start">
+                        <div class="btn-icon me-3" style="background: rgba(239, 68, 68, 0.1); color: #ef4444; width: 2.5rem; height: 2.5rem;">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                        <div>
+                            <strong>User is blocked</strong>
+                            {% if profile.user.blocked_reason %}
+                            <p class="mb-0 mt-1 text-muted small">Reason: {{ profile.user.blocked_reason }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-modern btn-success w-100"
+                        onclick="return confirm('Are you sure you want to unblock this user?')">
+                    <i class="fas fa-check me-2"></i>Unblock User
+                </button>
+            </form>
+            {% endif %}
+
+            {% if profile.user.is_on_hold %}
+            <form method="POST" action="{{ url_for('admin.remove_hold', user_id=profile.user.id) }}" class="mb-4">
+                <div class="alert-modern" style="background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.2); margin-bottom: 1rem;">
+                    <div class="flex-start">
+                        <div class="btn-icon me-3" style="background: rgba(251, 191, 36, 0.1); color: #fbbf24; width: 2.5rem; height: 2.5rem;">
+                            <i class="fas fa-pause"></i>
+                        </div>
+                        <div>
+                            <strong>User is on hold</strong>
+                            {% if profile.user.hold_reason %}
+                            <p class="mb-0 mt-1 text-muted small">Reason: {{ profile.user.hold_reason }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-modern btn-success w-100"
+                        onclick="return confirm('Are you sure you want to remove hold from this user?')">
+                    <i class="fas fa-play me-2"></i>Remove Hold
+                </button>
+            </form>
+            {% endif %}
+            {% endif %}
+
+            <!-- Danger Zone -->
+            <div class="danger-zone">
+                <div class="flex-between mb-3">
+                    <strong class="text-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Danger Zone
+                    </strong>
+                </div>
+                <form method="POST" action="{{ url_for('admin.delete_user', user_id=profile.user.id) }}">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="force_delete" name="force" value="true">
+                        <label class="form-check-label text-muted small" for="force_delete">
+                            Force delete (ignore active loans and fines)
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-modern btn-danger w-100"
+                            onclick="return confirm('Are you sure you want to delete this user? This action cannot be undone.')">
+                        <i class="fas fa-trash me-2"></i>Delete User
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Account Status -->
+        <div class="action-card animate-slide-in-right" style="animation-delay: 0.1s;">
+            <div class="flex-between mb-4">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-shield me-2" style="color: var(--primary-color);"></i>
+                    Account Status
+                </h5>
+            </div>
+            <div class="space-y-3">
+                <div class="status-indicator {% if profile.user.is_active %}status-active{% else %}status-blocked{% endif %}">
+                    <i class="fas fa-circle me-2"></i>
+                    Account: {% if profile.user.is_active %}Active{% else %}Inactive{% endif %}
+                </div>
+                <div class="status-indicator {% if profile.user.is_blocked %}status-blocked{% else %}status-active{% endif %}">
+                    <i class="fas fa-ban me-2"></i>
+                    Blocked: {% if profile.user.is_blocked %}Yes{% else %}No{% endif %}
+                </div>
+                <div class="status-indicator {% if profile.user.is_on_hold %}status-hold{% else %}status-active{% endif %}">
+                    <i class="fas fa-pause me-2"></i>
+                    On Hold: {% if profile.user.is_on_hold %}Yes{% else %}No{% endif %}
+                </div>
+                {% if profile.unpaid_fines %}
+                <div class="status-indicator status-blocked">
+                    <i class="fas fa-dollar-sign me-2"></i>
+                    Outstanding Fines: ${{ "%.2f"|format(profile.unpaid_fines|sum(attribute='amount')) }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Activity Log -->
+{% if activities %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Recent Activity</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Activity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for activity in activities[:20] %}
+                    <tr>
+                        <td>{{ activity.date }}</td>
+                        <td>
+                            <i class="fas fa-{% if activity.type == 'loan' %}book{% elif activity.type == 'return' %}check{% elif activity.type == 'fine' %}dollar-sign{% else %}user-cog{% endif %} mr-2"></i>
+                            {{ activity.activity }}
+                        </td>
+                        <td>
+                            <span class="badge badge-{% if activity.status in ['active', 'completed', 'on_time'] %}success{% elif activity.status in ['overdue', 'late', 'unpaid'] %}danger{% else %}secondary{% endif %}">
+                                {{ activity.status.replace('_', ' ').title() }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Confirmation Modals (same as in manage_users.html) -->
+<!-- Block User Modal -->
+<div class="modal fade" id="blockModal" tabindex="-1" aria-labelledby="blockModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="blockModalLabel">
+                    <i class="fas fa-ban"></i> Block User Account
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="blockForm" method="POST">
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Warning:</strong> This will prevent the user from logging in and accessing their account.
+                    </div>
+                    <p>Are you sure you want to block <strong id="blockUserName"></strong>?</p>
+                    <div class="mb-3">
+                        <label for="blockReason" class="form-label">Reason for blocking (optional):</label>
+                        <textarea class="form-control" id="blockReason" name="reason" rows="3" 
+                                  placeholder="Enter reason for blocking this account..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-ban"></i> Block User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Unblock User Modal -->
+<div class="modal fade" id="unblockModal" tabindex="-1" aria-labelledby="unblockModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="unblockModalLabel">
+                    <i class="fas fa-unlock"></i> Unblock User Account
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="unblockForm" method="POST">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        This will restore the user's access to their account.
+                    </div>
+                    <p>Are you sure you want to unblock <strong id="unblockUserName"></strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-unlock"></i> Unblock User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Hold User Modal -->
+<div class="modal fade" id="holdModal" tabindex="-1" aria-labelledby="holdModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title" id="holdModalLabel">
+                    <i class="fas fa-pause"></i> Put User Account on Hold
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="holdForm" method="POST">
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Note:</strong> This will temporarily restrict the user's ability to borrow new books.
+                    </div>
+                    <p>Are you sure you want to put <strong id="holdUserName"></strong> on hold?</p>
+                    <div class="mb-3">
+                        <label for="holdReason" class="form-label">Reason for hold (optional):</label>
+                        <textarea class="form-control" id="holdReason" name="reason" rows="3" 
+                                  placeholder="Enter reason for putting this account on hold..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-pause"></i> Put on Hold
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Remove Hold Modal -->
+<div class="modal fade" id="removeHoldModal" tabindex="-1" aria-labelledby="removeHoldModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="removeHoldModalLabel">
+                    <i class="fas fa-play"></i> Remove Hold from Account
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="removeHoldForm" method="POST">
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        This will restore the user's ability to borrow books.
+                    </div>
+                    <p>Are you sure you want to remove the hold from <strong id="removeHoldUserName"></strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-info">
+                        <i class="fas fa-play"></i> Remove Hold
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Instant action functions - no heavy modals
+let actionInProgress = {};
+
+// Block user with instant confirmation
+function quickBlock(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    const reason = prompt(`Block ${userName}?\n\nOptional reason:`, '');
+    if (reason === null) return; // User cancelled
+    
+    executeAction('block', userId, userName, reason);
+}
+
+// Unblock user with instant confirmation  
+function quickUnblock(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    if (confirm(`Unblock ${userName}?\n\nThis will restore their account access.`)) {
+        executeAction('unblock', userId, userName);
+    }
+}
+
+// Hold user with instant confirmation
+function quickHold(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    const reason = prompt(`Put ${userName} on hold?\n\nOptional reason:`, '');
+    if (reason === null) return; // User cancelled
+    
+    executeAction('hold', userId, userName, reason);
+}
+
+// Remove hold with instant confirmation
+function quickRemoveHold(userId, userName) {
+    if (actionInProgress[userId]) return;
+    
+    if (confirm(`Remove hold from ${userName}?\n\nThis will restore their borrowing privileges.`)) {
+        executeAction('removehold', userId, userName);
+    }
+}
+
+// Execute action with loading state
+function executeAction(action, userId, userName, reason = '') {
+    if (actionInProgress[userId]) return;
+    
+    actionInProgress[userId] = true;
+    
+    // Create and submit form instantly
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.style.display = 'none';
+    
+    // Set action URL
+    const actionMap = {
+        'block': `/admin/block-user/${userId}`,
+        'unblock': `/admin/unblock-user/${userId}`,
+        'hold': `/admin/hold-user/${userId}`,
+        'removehold': `/admin/remove-hold/${userId}`
+    };
+    
+    form.action = actionMap[action];
+    
+    // Add reason field if provided
+    if (reason && (action === 'block' || action === 'hold')) {
+        const reasonInput = document.createElement('input');
+        reasonInput.type = 'hidden';
+        reasonInput.name = 'reason';
+        reasonInput.value = reason;
+        form.appendChild(reasonInput);
+    }
+    
+    // Submit form
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+<script>
+// Confirmation dialogs for sensitive actions
+document.querySelectorAll('button[type="submit"]').forEach(button => {
+    if (button.classList.contains('btn-danger')) {
+        button.addEventListener('click', function(e) {
+            if (!confirm('Are you sure? This action cannot be undone.')) {
+                e.preventDefault();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

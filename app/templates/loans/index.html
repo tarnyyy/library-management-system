@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+
+{% block title %}My Loans - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.loans-page { }
+.loans-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+.loans-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 15px 15px;
+    animation: float 25s linear infinite;
+}
+.loan-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    transition: var(--transition-smooth);
+    position: relative;
+    overflow: hidden;
+}
+.loan-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-xl);
+    border-color: var(--primary-color);
+}
+.renewal-form {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-lg);
+    padding: 1rem;
+    margin-top: 1rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="loans-page">
+    <!-- Modern Loans Header -->
+    <div class="loans-header glass-effect">
+        <div style="position: relative; z-index: 2;">
+            <h1 class="display-4 mb-3 animate-slide-in-top">
+                <i class="fas fa-calendar-alt me-3"></i>My Loans
+            </h1>
+            <p class="lead animate-slide-in-bottom">Track and manage your borrowed books</p>
+            <div class="mt-4 animate-slide-in-bottom" style="animation-delay: 0.2s;">
+                <a href="{{ url_for('books.index') }}" class="btn btn-modern btn-gradient">
+                    <i class="fas fa-search me-2"></i>Browse Books
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Filter Modern -->
+    <div class="card-modern mb-5 animate-slide-in-right">
+        <h5 class="mb-4"><i class="fas fa-filter me-2"></i>Filter Loans</h5>
+        <form method="GET" action="{{ url_for('loans.index') }}" class="row align-items-center">
+            <div class="col-md-4 mb-3">
+                <div class="form-modern">
+                    <select class="form-select" id="status" name="status" onchange="this.form.submit()">
+                        <option value="">All Loans</option>
+                        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>Overdue</option>
+                        <option value="returned" {% if status == 'returned' %}selected{% endif %}>Returned</option>
+                    </select>
+                    <label for="status" class="form-label">Filter by Status</label>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="alert-modern" style="background: rgba(69, 183, 209, 0.1); margin: 0;">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Books are automatically marked as overdue after the due date.
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Overdue Warning Section -->
+    {% if session.user_type not in ['admin', 'librarian'] %}
+        {% if overdue_data.total_fine_amount > 0 %}
+            <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+                    <div class="flex-grow-1">
+                        <h5 class="alert-heading mb-2">Outstanding Fines - Borrowing Restricted</h5>
+                        <p class="mb-2">You have <strong>${{ "%.2f"|format(overdue_data.total_fine_amount) }}</strong> in unpaid fines from {{ overdue_data.overdue_count }} overdue book{{ 's' if overdue_data.overdue_count != 1 else '' }}.</p>
+                        <p class="mb-0"><strong>You cannot borrow new books until all fines are paid.</strong> Please contact the library to pay your fines.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% elif overdue_data.due_soon_count > 0 %}
+            <div class="alert alert-info alert-dismissible fade show mb-4" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-clock fa-2x me-3"></i>
+                    <div class="flex-grow-1">
+                        <h5 class="alert-heading mb-2">Books Due Soon</h5>
+                        <p class="mb-0">You have {{ overdue_data.due_soon_count }} book{{ 's' if overdue_data.due_soon_count != 1 else '' }} due within the next 3 days. Please return or renew them to avoid fines.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endif %}
+    {% endif %}
+
+<!-- Loans List -->
+<div class="row">
+    <div class="col-lg-12">
+        {% if loans %}
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    {% if status %}
+                        {{ status.title() }} Loans
+                    {% else %}
+                        All Loans
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Book</th>
+                                <th>Loan Date</th>
+                                <th>Due Date</th>
+                                <th>Return Date</th>
+                                <th>Status</th>
+                                <th>Fine</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in loans %}
+                            <tr>
+                                <td>
+                                    <div>
+                                        <strong>{{ loan.title }}</strong>
+                                        {% if loan.authors %}
+                                        <br><small class="text-muted">by {{ loan.authors }}</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>{{ loan.loan_date.split(' ')[0] if loan.loan_date else 'N/A' }}</td>
+                                <td>
+                                    {{ loan.due_date.split(' ')[0] if loan.due_date else 'N/A' }}
+                                    {% if loan.status == 'overdue' %}
+                                        {% if loan.days_overdue %}
+                                            <br><small class="text-danger">
+                                                <i class="fas fa-exclamation-triangle"></i> {{ loan.days_overdue }} day{{ 's' if loan.days_overdue != 1 else '' }} overdue
+                                            </small>
+                                        {% endif %}
+                                    {% elif loan.status == 'active' %}
+                                        {% if loan.days_until_due is defined and loan.days_until_due <= 3 and loan.days_until_due > 0 %}
+                                            <br><small class="text-warning">
+                                                <i class="fas fa-clock"></i> Due in {{ loan.days_until_due }} day{{ 's' if loan.days_until_due != 1 else '' }}
+                                            </small>
+                                        {% elif loan.days_until_due is defined and loan.days_until_due == 0 %}
+                                            <br><small class="text-danger">
+                                                <i class="fas fa-exclamation-circle"></i> Due today
+                                            </small>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if loan.return_date %}
+                                    {{ loan.return_date.split(' ')[0] }}
+                                    {% else %}
+                                    <span class="text-muted">Not returned</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if loan.status == 'active' %}
+                                    <span class="badge bg-primary">Active</span>
+                                    {% elif loan.status == 'overdue' %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                    {% elif loan.status == 'returned' %}
+                                    <span class="badge bg-success">Returned</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ loan.status.title() }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if loan.fine_amount and loan.fine_amount > 0 %}
+                                    ${{ "%.2f"|format(loan.fine_amount) }}
+                                    {% if not loan.fine_paid %}
+                                    <br><small class="text-danger">Unpaid</small>
+                                    {% else %}
+                                    <br><small class="text-success">Paid</small>
+                                    {% endif %}
+                                    {% else %}
+                                    <span class="text-muted">No fine</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if loan.status in ['active', 'overdue'] %}
+                                    <div class="renewal-section">
+                                        {% if loan.status == 'overdue' %}
+                                            <small class="text-danger d-block mb-2">
+                                                <i class="fas fa-ban"></i> Cannot renew overdue books
+                                            </small>
+                                        {% elif loan.renewals_count < 2 %}
+                                        <!-- Simple Renewal Button -->
+                                        <button type="button" class="btn btn-outline-primary btn-sm" 
+                                                onclick="toggleRenewalForm({{ loan.id }})" id="renewBtn{{ loan.id }}">
+                                            <i class="fas fa-redo"></i> Renew
+                                        </button>
+                                        
+                                        <!-- Inline Renewal Form (Hidden by default) -->
+                                        <div id="renewalForm{{ loan.id }}" class="renewal-form mt-2" style="display: none;">
+                                            <div class="card" style="max-width: 300px;">
+                                                <div class="card-header">
+                                                    <h6 class="mb-0"><i class="fas fa-redo"></i> Renew: {{ loan.title }}</h6>
+                                                </div>
+                                                <div class="card-body">
+                                                    <form method="POST" action="{{ url_for('loans.renew', loan_id=loan.id) }}">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Duration:</label>
+                                                            {% if session.user_type in ['admin', 'librarian'] %}
+                                                            <select class="form-select form-select-sm" name="renewal_days" required>
+                                                                <option value="7">7 days</option>
+                                                                <option value="14">14 days</option>
+                                                                <option value="21">21 days</option>
+                                                                <option value="30" selected>30 days</option>
+                                                                <option value="60">60 days</option>
+                                                            </select>
+                                                            <small class="text-muted">Admin flexible periods</small>
+                                                            {% else %}
+                                                            <select class="form-select form-select-sm" name="renewal_days" required>
+                                                                <option value="1">1 day</option>
+                                                                <option value="2">2 days</option>
+                                                                <option value="3">3 days</option>
+                                                                <option value="4">4 days</option>
+                                                                <option value="5">5 days</option>
+                                                                <option value="6">6 days</option>
+                                                                <option value="7" selected>7 days</option>
+                                                            </select>
+                                                            <small class="text-muted">Basic user: 1-7 days</small>
+                                                            {% endif %}
+                                                        </div>
+                                                        
+                                                        <div class="mb-2">
+                                                            <small class="text-info">
+                                                                <i class="fas fa-info-circle"></i>
+                                                                Current due: {{ loan.due_date.split(' ')[0] if loan.due_date else 'N/A' }}
+                                                            </small>
+                                                        </div>
+                                                        
+                                                        <div class="btn-group w-100" role="group">
+                                                            <button type="button" class="btn btn-secondary btn-sm" 
+                                                                    onclick="toggleRenewalForm({{ loan.id }})">
+                                                                Cancel
+                                                            </button>
+                                                            <button type="submit" class="btn btn-primary btn-sm">
+                                                                <i class="fas fa-check"></i> Confirm
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                        <form id="return-form-{{ loan.id }}" method="POST" action="{{ url_for('loans.return_book', loan_id=loan.id) }}" style="display: inline;">
+                                            <button type="button" class="btn btn-outline-success btn-sm"
+                                                    onclick="confirmReturn({{ loan.id }})">
+                                                <i class="fas fa-arrow-left"></i> Return
+                                            </button>
+                                        </form>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">No actions</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        
+        <!-- Summary Card -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">Total Active</h5>
+                        <h2 class="text-primary">
+                            {{ loans|selectattr('status', 'equalto', 'active')|list|length }}
+                        </h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">Overdue</h5>
+                        <h2 class="text-danger">
+                            {{ loans|selectattr('status', 'equalto', 'overdue')|list|length }}
+                        </h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">Total Fines</h5>
+                        <h2 class="text-warning">
+                            ${{ "%.2f"|format(loans|sum(attribute='fine_amount')|default(0)) }}
+                        </h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <!-- No Loans Message -->
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+            <h4>No Loans Found</h4>
+            <p class="text-muted">
+                {% if status %}
+                    You don't have any {{ status }} loans at the moment.
+                {% else %}
+                    You haven't borrowed any books yet.
+                {% endif %}
+            </p>
+            <a href="{{ url_for('books.index') }}" class="btn btn-primary">
+                <i class="fas fa-search"></i> Browse Books to Borrow
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Simple loan management
+function confirmReturn(loanId) {
+    if (confirm('Are you sure you want to return this book?')) {
+        document.getElementById('return-form-' + loanId).submit();
+    }
+}
+
+// Toggle renewal form visibility
+function toggleRenewalForm(loanId) {
+    const form = document.getElementById('renewalForm' + loanId);
+    const btn = document.getElementById('renewBtn' + loanId);
+    
+    if (form.style.display === 'none' || form.style.display === '') {
+        // Show the form
+        form.style.display = 'block';
+        btn.innerHTML = '<i class="fas fa-times"></i> Cancel';
+        btn.classList.remove('btn-outline-primary');
+        btn.classList.add('btn-secondary');
+        
+        // Hide other open forms
+        document.querySelectorAll('[id^="renewalForm"]').forEach(otherForm => {
+            if (otherForm.id !== 'renewalForm' + loanId) {
+                otherForm.style.display = 'none';
+                // Reset the corresponding button
+                const otherLoanId = otherForm.id.replace('renewalForm', '');
+                const otherBtn = document.getElementById('renewBtn' + otherLoanId);
+                if (otherBtn) {
+                    otherBtn.innerHTML = '<i class="fas fa-redo"></i> Renew';
+                    otherBtn.classList.remove('btn-secondary');
+                    otherBtn.classList.add('btn-outline-primary');
+                }
+            }
+        });
+    } else {
+        // Hide the form
+        form.style.display = 'none';
+        btn.innerHTML = '<i class="fas fa-redo"></i> Renew';
+        btn.classList.remove('btn-secondary');
+        btn.classList.add('btn-outline-primary');
+    }
+}
+
+// Handle form submissions with loading states
+document.addEventListener('DOMContentLoaded', function() {
+    const renewalForms = document.querySelectorAll('.renewal-form form');
+    renewalForms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                submitBtn.disabled = true;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

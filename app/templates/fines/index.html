@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}My Fines - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.fines-header {
+    background: var(--gradient-danger);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+.fines-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 15px 15px;
+    animation: float 25s linear infinite;
+}
+.fine-status-badge {
+    font-size: 0.8rem;
+    padding: 0.3rem 0.6rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fines-page">
+    <!-- Fines Header -->
+    <div class="fines-header glass-effect">
+        <div style="position: relative; z-index: 2;">
+            <h1 class="display-4 mb-3 animate-slide-in-top">
+                <i class="fas fa-dollar-sign me-3"></i>My Fines
+            </h1>
+            <p class="lead animate-slide-in-bottom">View and manage your library fines</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-center border-danger">
+                <div class="card-body">
+                    <h5 class="card-title text-danger">Unpaid Fines</h5>
+                    <h2 class="text-danger">${{ "%.2f"|format(total_unpaid) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center border-success">
+                <div class="card-body">
+                    <h5 class="card-title text-success">Paid Fines</h5>
+                    <h2 class="text-success">${{ "%.2f"|format(total_paid) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center border-primary">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">Total Fines</h5>
+                    <h2 class="text-primary">${{ "%.2f"|format(total_unpaid + total_paid) }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Outstanding Fines Warning -->
+    {% if total_unpaid > 0 %}
+    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+            <div class="flex-grow-1">
+                <h5 class="alert-heading mb-2">Outstanding Fines</h5>
+                <p class="mb-0">You have <strong>${{ "%.2f"|format(total_unpaid) }}</strong> in unpaid fines. <strong>You cannot borrow new books until all fines are paid.</strong></p>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <!-- Fines List -->
+    {% if fines %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">All Fines</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Book</th>
+                            <th>Reason</th>
+                            <th>Amount</th>
+                            <th>Date Issued</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fine in fines %}
+                        <tr class="{% if fine.status == 'unpaid' %}table-danger-light{% endif %}">
+                            <td>
+                                <div>
+                                    {% if fine.title %}
+                                        <strong>{{ fine.title }}</strong>
+                                        {% if fine.isbn %}
+                                            <br><small class="text-muted">ISBN: {{ fine.isbn }}</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <em class="text-muted">Book information not available</em>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div>{{ fine.reason }}</div>
+                                {% if fine.due_date %}
+                                    <small class="text-muted">Original due: {{ fine.due_date[:10] }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>${{ "%.2f"|format(fine.amount) }}</strong>
+                            </td>
+                            <td>{{ fine.date_issued[:10] if fine.date_issued else 'N/A' }}</td>
+                            <td>{{ fine.due_date[:10] if fine.due_date else 'N/A' }}</td>
+                            <td>
+                                {% if fine.status == 'unpaid' %}
+                                    <span class="badge bg-danger fine-status-badge">Unpaid</span>
+                                {% elif fine.status == 'paid' %}
+                                    <span class="badge bg-success fine-status-badge">Paid</span>
+                                    {% if fine.date_paid %}
+                                        <br><small class="text-muted">{{ fine.date_paid[:10] }}</small>
+                                    {% endif %}
+                                {% elif fine.status == 'waived' %}
+                                    <span class="badge bg-info fine-status-badge">Waived</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if fine.status == 'unpaid' %}
+                                    <form method="POST" action="{{ url_for('fines.pay_fine', fine_id=fine.id) }}" style="display: inline;">
+                                        <button type="button" class="btn btn-success btn-sm" 
+                                                onclick="confirmPayment(this.form, {{ fine.amount }})">
+                                            <i class="fas fa-credit-card"></i> Pay Fine
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-muted">No action needed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- No Fines Message -->
+    <div class="text-center py-5">
+        <i class="fas fa-smile fa-3x text-success mb-3"></i>
+        <h4>No Fines</h4>
+        <p class="text-muted">You don't have any library fines. Keep up the good work!</p>
+        <a href="{{ url_for('loans.index') }}" class="btn btn-primary">
+            <i class="fas fa-book-open"></i> View My Loans
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Information Section -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h6 class="card-title">
+                <i class="fas fa-info-circle me-2"></i>Fine Information
+            </h6>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Fine Rate:</strong> $0.50 per day for overdue books</p>
+                    <p><strong>Grace Period:</strong> None - fines start immediately after due date</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Payment:</strong> Contact library staff to pay fines</p>
+                    <p><strong>Borrowing:</strong> Must pay all fines before borrowing new books</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmPayment(form, amount) {
+    if (confirm(`Are you sure you want to pay the fine of $${amount.toFixed(2)}?\n\nNote: This is a demo system. In a real library system, this would redirect to a payment processor.`)) {
+        form.submit();
+    }
+}
+
+// Add some visual feedback for paid items
+document.addEventListener('DOMContentLoaded', function() {
+    const paidRows = document.querySelectorAll('tbody tr:not(.table-danger-light)');
+    paidRows.forEach(row => {
+        row.style.opacity = '0.7';
+    });
+});
+</script>
+{% endblock %}

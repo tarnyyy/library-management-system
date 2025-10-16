@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Modern Library Management System with advanced features">
+    <meta name="theme-color" content="#8B5DFF">
+    
+    <!-- Preconnect to external domains -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    
+    <!-- DNS prefetch for performance -->
+    <link rel="dns-prefetch" href="//fonts.googleapis.com">
+    <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="//cdnjs.cloudflare.com">
+    
+    <title>{% block title %}Library Management System{% endblock %}</title>
+    
+    <!-- Critical CSS - Inlined for instant rendering -->
+    <style>
+        {% if critical_css %}
+            {{ critical_css|safe }}
+        {% else %}
+            /* Fallback critical CSS */
+            :root{--primary-color:#6B73FF;--secondary-color:#9C88FF;--text-color:#4A5568}
+            *{margin:0;padding:0;box-sizing:border-box}
+            body{font-family:'Inter',-apple-system,sans-serif;background:linear-gradient(135deg,#F8F9FF 0%,#E8F4FD 50%,#FFF0F5 100%);min-height:100vh;color:var(--text-color);line-height:1.6}
+            .navbar{background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(20px);min-height:70px}
+            .container{max-width:1200px;margin:0 auto;padding:20px}
+            .glass-card{background:rgba(255,255,255,0.4);backdrop-filter:blur(20px);border-radius:20px;padding:30px}
+            .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border:none;border-radius:12px;font-weight:600;cursor:pointer;transition:all 0.3s ease}
+            .btn-primary{background:linear-gradient(135deg,#6B73FF,#9C88FF);color:white}
+            .loading-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.9);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;z-index:9999;opacity:0;visibility:hidden;transition:all 0.3s ease}
+            .loading-overlay.active{opacity:1;visibility:visible}
+            .spinner-border-primary{width:3rem;height:3rem;border:0.4em solid transparent;border-top:0.4em solid var(--primary-color);border-radius:50%;animation:spin 1s linear infinite}
+            @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+        {% endif %}
+    </style>
+    
+    <!-- Preload important resources -->
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="/public/css/dist/library-flow.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    
+    <!-- Fallback for browsers that don't support preload -->
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+        <link rel="stylesheet" href="/public/css/dist/library-flow.min.css">
+    </noscript>
+    
+    <!-- External CSS loaded asynchronously -->
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    
+    <!-- Fallback for external CSS -->
+    <noscript>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    </noscript>
+    
+    <!-- Progressive Enhancement JavaScript -->
+    <script>
+        // CSS loading polyfill for older browsers
+        !function(e){"use strict";var t=function(t,n,r){var o,i=e.document,c=i.createElement("link");if(n)o=n;else{var s=(i.body||i.getElementsByTagName("head")[0]).childNodes;o=s[s.length-1]}var l=i.styleSheets;c.rel="stylesheet";c.href=t;c.media="only x";function u(){if(c.addEventListener&&c.removeEventListener("load",u),c.onloadcssdefined){c.onreadystatechange=null;c.onloadcssdefined(u)}}function f(){c.removeEventListener("load",u);c.addEventListener("load",u)}c.addEventListener&&f();c.onloadcssdefined=function(e){for(var t,n=0;n<l.length;n++)if(l[n].href&&l[n].href===c.href){t=!0;break}if(t)e();else setTimeout(function(){c.onloadcssdefined(e)})};c.onreadystatechange=function(){"complete"===c.readyState&&u()};o.parentNode.insertBefore(c,n?o:o.nextSibling);return c};if(typeof exports!=="undefined")exports.loadCSS=t;else e.loadCSS=t}(typeof global!=="undefined"?global:this);
+        
+        // Feature detection
+        window.LibraryFlow = window.LibraryFlow || {};
+        window.LibraryFlow.features = {
+            supportsBackdropFilter: CSS.supports('backdrop-filter', 'blur(10px)'),
+            supportsCustomProperties: CSS.supports('color', 'var(--test)'),
+            supportsIntersectionObserver: 'IntersectionObserver' in window,
+            supportsServiceWorker: 'serviceWorker' in navigator,
+            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        };
+        
+        // Early theme detection and application
+        (function() {
+            const savedTheme = localStorage.getItem('library-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            
+            // Update meta theme color
+            const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+            if (metaThemeColor) {
+                metaThemeColor.content = savedTheme === 'dark' ? '#0f172a' : '#ffffff';
+            }
+        })();
+        
+        // Page loading performance measurement
+        window.LibraryFlow.performance = {
+            navigationStart: performance.timing.navigationStart,
+            startTime: Date.now(),
+            markCriticalCSS: function() {
+                performance.mark('critical-css-loaded');
+            },
+            markFullCSS: function() {
+                performance.mark('full-css-loaded');
+                performance.measure('css-load-time', 'critical-css-loaded', 'full-css-loaded');
+            }
+        };
+        
+        // Mark critical CSS as loaded
+        window.LibraryFlow.performance.markCriticalCSS();
+    </script>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Skip Links for Accessibility -->
+    <a href="#main-content" class="skip-nav" aria-label="Skip to main content">Skip to main content</a>
+    <a href="#navigation" class="skip-nav" aria-label="Skip to navigation">Skip to navigation</a>
+    
+    <!-- Performance-optimized navigation -->
+    <nav id="navigation" class="navbar navbar-expand-lg navbar-light nav-modern glass-effect" 
+         role="navigation" aria-label="Main navigation">
+        <div class="container-fluid-custom">
+            <a class="navbar-brand" href="{{ url_for('index') }}" aria-label="LibraryFlow home">
+                <i class="fas fa-book-open" aria-hidden="true"></i> LibraryFlow
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if session.user_id %}
+                        <!-- Smart Back Button - only show if not on home page -->
+                        <li class="nav-item d-none d-md-block">
+                            <button class="nav-link btn btn-link smart-back-btn" onclick="smartBack()" 
+                                    title="Go Back" aria-label="Go back to previous page">
+                                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                <span class="sr-only">Go Back</span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('books.index') }}" 
+                               aria-label="Browse books in the library">
+                                <i class="fas fa-search" aria-hidden="true"></i> Browse Books
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('loans.index') }}" 
+                               aria-label="View my borrowed books">
+                                <i class="fas fa-book-open" aria-hidden="true"></i> My Loans
+                            </a>
+                        </li>
+                        {% if session.user_type not in ['admin', 'librarian'] %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('fines.index') }}" 
+                                   aria-label="View my library fines">
+                                    <i class="fas fa-dollar-sign" aria-hidden="true"></i> My Fines
+                                    {% if user_overdue_data and user_overdue_data.total_fine_amount > 0 %}
+                                        <span class="badge bg-danger ms-1" 
+                                              aria-label="Total fines: ${{ '%.0f'|format(user_overdue_data.total_fine_amount) }}">${{ "%.0f"|format(user_overdue_data.total_fine_amount) }}</span>
+                                    {% endif %}
+                                </a>
+                            </li>
+                        {% endif %}
+                        {% if session.user_type in ['admin', 'librarian'] %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin.dashboard') }}" 
+                               aria-label="Access admin dashboard">
+                                <i class="fas fa-tachometer-alt" aria-hidden="true"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <!-- Theme Toggle -->
+                    <li class="nav-item">
+                        <button id="themeToggle" class="btn btn-primary btn-sm me-3" type="button" 
+                                title="Toggle Dark/Light Mode" aria-label="Toggle between light and dark theme">
+                            <i id="themeIcon" class="fas fa-moon" aria-hidden="true"></i>
+                        </button>
+                    </li>
+                    
+                    {% if session.user_id %}
+                        <!-- Overdue notifications -->
+                        {% if session.user_type not in ['admin', 'librarian'] and user_overdue_data %}
+                            {% if user_overdue_data.overdue_count > 0 or user_overdue_data.due_soon_count > 0 %}
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="overdueDropdown" 
+                                       role="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                       aria-label="Overdue notifications">
+                                        <i class="fas fa-exclamation-triangle text-danger" aria-hidden="true"></i>
+                                        {% if user_overdue_data.overdue_count > 0 %}
+                                            <span class="badge bg-danger" 
+                                                  aria-label="{{ user_overdue_data.overdue_count }} overdue books">{{ user_overdue_data.overdue_count }}</span>
+                                        {% elif user_overdue_data.due_soon_count > 0 %}
+                                            <span class="badge bg-warning" 
+                                                  aria-label="{{ user_overdue_data.due_soon_count }} books due soon">{{ user_overdue_data.due_soon_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="overdueDropdown">
+                                        {% if user_overdue_data.overdue_count > 0 %}
+                                            <li><h6 class="dropdown-header text-danger">Overdue Books</h6></li>
+                                            {% for loan in user_overdue_data.overdue_loans[:3] %}
+                                                <li><a class="dropdown-item" href="{{ url_for('loans.index') }}">
+                                                    <strong>{{ loan.title }}</strong><br>
+                                                    <small class="text-muted">Due: {{ loan.due_date[:10] }}</small>
+                                                </a></li>
+                                            {% endfor %}
+                                            {% if user_overdue_data.total_fine_amount > 0 %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><span class="dropdown-item-text text-danger">
+                                                    <strong>Total Fines: ${{ "%.2f"|format(user_overdue_data.total_fine_amount) }}</strong>
+                                                </span></li>
+                                            {% endif %}
+                                        {% endif %}
+                                        
+                                        {% if user_overdue_data.due_soon_count > 0 %}
+                                            {% if user_overdue_data.overdue_count > 0 %}<li><hr class="dropdown-divider"></li>{% endif %}
+                                            <li><h6 class="dropdown-header text-warning">Due Soon</h6></li>
+                                            {% for loan in user_overdue_data.due_soon_loans[:3] %}
+                                                <li><a class="dropdown-item" href="{{ url_for('loans.index') }}">
+                                                    <strong>{{ loan.title }}</strong><br>
+                                                    <small class="text-muted">Due: {{ loan.due_date[:10] }}</small>
+                                                </a></li>
+                                            {% endfor %}
+                                        {% endif %}
+                                        
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('loans.index') }}">
+                                            <i class="fas fa-book-open me-2" aria-hidden="true"></i>View All Loans
+                                        </a></li>
+                                    </ul>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                        
+                        <!-- User greeting with username -->
+                        <li class="nav-item">
+                            <span class="nav-link user-greeting" aria-label="Current user: {{ session.username }}">
+                                <i class="fas fa-user-circle" aria-hidden="true"></i> {{ session.username }}
+                                {% if session.user_type in ['admin', 'librarian'] %}
+                                    <span class="badge bg-primary ms-1" 
+                                          aria-label="User role: {{ session.user_type.title() }}">{{ session.user_type.title() }}</span>
+                                {% endif %}
+                            </span>
+                        </li>
+                        
+                        <!-- Direct navigation links -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('users.profile') }}" 
+                               aria-label="View and edit my profile">
+                                <i class="fas fa-user" aria-hidden="true"></i> Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.change_password') }}" 
+                               aria-label="Change my password">
+                                <i class="fas fa-key" aria-hidden="true"></i> Password
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.logout') }}" 
+                               aria-label="Sign out of the library system">
+                                <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Logout
+                            </a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}" 
+                               aria-label="Sign in to the library system">
+                                <i class="fas fa-sign-in-alt" aria-hidden="true"></i> Login
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}" 
+                               aria-label="Create a new library account">
+                                <i class="fas fa-user-plus" aria-hidden="true"></i> Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+    
+    <main id="main-content" class="container mt-4 fade-in" role="main" aria-label="Main content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row">
+                    <div class="col-12">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show slide-up" 
+                                 role="alert" aria-live="polite" aria-atomic="true">
+                                <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }}" 
+                                   aria-hidden="true"></i>
+                                <span>{{ message }}</span>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" 
+                                        aria-label="Close alert message">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Optimized footer -->
+    <footer class="footer mt-5 py-4 glass-effect" role="contentinfo" aria-label="Site footer">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        <i class="fas fa-heart" style="color: #ff416c;" aria-hidden="true"></i> 
+                        &copy; 2024 LibraryFlow. Crafted with modern design.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="social-links">
+                        <i class="fab fa-github me-3" style="font-size: 1.2rem; opacity: 0.7;" aria-hidden="true"></i>
+                        <i class="fab fa-twitter me-3" style="font-size: 1.2rem; opacity: 0.7;" aria-hidden="true"></i>
+                        <i class="fas fa-book-open" style="font-size: 1.2rem; opacity: 0.7;" aria-hidden="true"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Scripts loaded asynchronously for better performance -->
+    <script>
+        // Load Bootstrap JS asynchronously
+        const bootstrapScript = document.createElement('script');
+        bootstrapScript.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js';
+        bootstrapScript.async = true;
+        bootstrapScript.onload = function() {
+            console.log('✅ Bootstrap JS loaded');
+            // Initialize tooltips and popovers after Bootstrap loads
+            if (typeof bootstrap !== 'undefined') {
+                // Initialize tooltips
+                const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                tooltipTriggerList.map(function (tooltipTriggerEl) {
+                    return new bootstrap.Tooltip(tooltipTriggerEl);
+                });
+                
+                // Initialize popovers
+                const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+                popoverTriggerList.map(function (popoverTriggerEl) {
+                    return new bootstrap.Popover(popoverTriggerEl);
+                });
+            }
+        };
+        document.head.appendChild(bootstrapScript);
+        
+        // Load main app JS asynchronously
+        const appScript = document.createElement('script');
+        appScript.src = '/public/js/app.js';
+        appScript.async = true;
+        appScript.onload = function() {
+            console.log('✅ App JS loaded');
+            // Mark full CSS as loaded for performance measurement
+            if (window.LibraryFlow && window.LibraryFlow.performance) {
+                window.LibraryFlow.performance.markFullCSS();
+            }
+        };
+        document.head.appendChild(appScript);
+    </script>
+    
+    <!-- Inline critical JavaScript -->
+    <script>
+        // Theme management (critical functionality)
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggleBtn = document.getElementById('themeToggle');
+            const icon = document.getElementById('themeIcon');
+            
+            if (toggleBtn && icon) {
+                // Load saved theme
+                const savedTheme = localStorage.getItem('library-theme') || 'light';
+                
+                // Apply initial theme
+                if (savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    icon.className = 'fas fa-sun';
+                } else {
+                    document.documentElement.removeAttribute('data-theme');
+                    icon.className = 'fas fa-moon';
+                }
+                
+                // Add click handler
+                toggleBtn.addEventListener('click', function() {
+                    const currentTheme = document.documentElement.getAttribute('data-theme');
+                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                    
+                    if (newTheme === 'dark') {
+                        document.documentElement.setAttribute('data-theme', 'dark');
+                        icon.className = 'fas fa-sun';
+                    } else {
+                        document.documentElement.removeAttribute('data-theme');
+                        icon.className = 'fas fa-moon';
+                    }
+                    
+                    localStorage.setItem('library-theme', newTheme);
+                    
+                    // Update meta theme color
+                    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+                    if (metaThemeColor) {
+                        metaThemeColor.content = newTheme === 'dark' ? '#0f172a' : '#ffffff';
+                    }
+                });
+            }
+        });
+        
+        // Smart Back Button Function
+        function smartBack() {
+            if (window.history.length > 1) {
+                const referrer = document.referrer;
+                if (referrer && referrer.indexOf(window.location.hostname) !== -1) {
+                    window.history.back();
+                    return;
+                }
+            }
+            
+            // Fallback: go to appropriate main page based on user type
+            {% if session.user_type in ['admin', 'librarian'] %}
+                window.location.href = "{{ url_for('admin.dashboard') }}";
+            {% else %}
+                window.location.href = "{{ url_for('index') }}";
+            {% endif %}
+        }
+        
+        // Hide back button if we're on a main page
+        document.addEventListener('DOMContentLoaded', function() {
+            const backButton = document.querySelector('.smart-back-btn');
+            if (backButton) {
+                const currentPath = window.location.pathname;
+                const isMainPage = currentPath === '/' || currentPath === '/admin/dashboard';
+                
+                if (isMainPage) {
+                    backButton.parentElement.style.display = 'none';
+                }
+            }
+        });
+        
+        // Performance monitoring
+        window.addEventListener('load', function() {
+            if (window.LibraryFlow && window.LibraryFlow.performance) {
+                const loadTime = Date.now() - window.LibraryFlow.performance.startTime;
+                console.log(`🚀 Page loaded in ${loadTime}ms`);
+                
+                // Report Web Vitals if available
+                if ('web-vital' in window) {
+                    // This would integrate with web-vitals library for detailed metrics
+                    console.log('📊 Web Vitals monitoring enabled');
+                }
+            }
+        });
+        
+        // Service Worker registration for caching (if available)
+        if (window.LibraryFlow.features.supportsServiceWorker) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                    console.log('✅ Service Worker registered:', registration.scope);
+                }).catch(function(error) {
+                    console.log('❌ Service Worker registration failed:', error);
+                });
+            });
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    {% block scripts %}{% endblock %}
+    
+    <!-- Performance measurement -->
+    <script>
+        // Mark page as fully loaded
+        window.addEventListener('load', function() {
+            performance.mark('page-fully-loaded');
+            performance.measure('total-page-load', 'navigationStart', 'page-fully-loaded');
+            
+            // Log performance metrics
+            const measurements = performance.getEntriesByType('measure');
+            measurements.forEach(measure => {
+                console.log(`📏 ${measure.name}: ${Math.round(measure.duration)}ms`);
+            });
+        });
+    </script>
+</body>
+</html>

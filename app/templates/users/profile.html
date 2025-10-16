@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Library Management System{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-page { }
+.profile-header {
+    background: var(--gradient-primary);
+    color: white;
+    padding: 2rem 0;
+    border-radius: var(--radius-xl);
+    margin-bottom: 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+.profile-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 30px 30px;
+    animation: float 25s linear infinite;
+}
+.profile-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    margin: 0 auto 1rem;
+    border: 3px solid rgba(255,255,255,0.3);
+}
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+.info-card {
+    background: var(--bg-secondary);
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <!-- Modern Profile Header -->
+    <div class="profile-header glass-effect">
+        <div style="position: relative; z-index: 2;">
+            <div class="profile-avatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <h1 class="display-5 mb-2 animate-slide-in-top">{{ profile.user.first_name }} {{ profile.user.last_name }}</h1>
+            <p class="lead opacity-75 animate-slide-in-bottom">@{{ profile.user.username }}</p>
+            <div class="mt-4">
+                <a href="{{ url_for('users.edit_profile') }}" class="btn btn-glass me-2">
+                    <i class="fas fa-edit me-2"></i>Edit Profile
+                </a>
+                <a href="{{ url_for('auth.change_password') }}" class="btn btn-glass">
+                    <i class="fas fa-key me-2"></i>Change Password
+                </a>
+            </div>
+        </div>
+    </div>
+
+<div class="row">
+    <!-- Personal Information -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-user-circle"></i> Personal Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-6">
+                        <strong>Full Name:</strong> {{ profile.user.first_name }} {{ profile.user.last_name }}
+                    </div>
+                    <div class="col-sm-6">
+                        <strong>Username:</strong> {{ profile.user.username }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-6">
+                        <strong>Email:</strong> {{ profile.user.email }}
+                    </div>
+                    {% if profile.user.phone %}
+                    <div class="col-sm-6">
+                        <strong>Phone:</strong> {{ profile.user.phone }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if profile.user.address %}
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <strong>Address:</strong><br>
+                        {{ profile.user.address }}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="row mb-3">
+                    <div class="col-sm-6">
+                        <strong>Account Type:</strong> 
+                        <span class="badge bg-{% if profile.user.user_type == 'admin' %}danger{% elif profile.user.user_type == 'librarian' %}warning{% else %}primary{% endif %}">
+                            {{ profile.user.user_type.title() }}
+                        </span>
+                    </div>
+                    <div class="col-sm-6">
+                        <strong>Member Since:</strong> {{ profile.user.registration_date.split(' ')[0] if profile.user.registration_date else 'N/A' }}
+                    </div>
+                </div>
+                {% if profile.user.membership_expires %}
+                <div class="row mb-3">
+                    <div class="col-sm-6">
+                        <strong>Membership Expires:</strong> {{ profile.user.membership_expires }}
+                        {% if profile.membership_expired %}
+                        <span class="badge bg-danger">Expired</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Loans -->
+        {% if profile.recent_loans %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Recent Loans</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Loan Date</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in profile.recent_loans %}
+                            <tr>
+                                <td>
+                                    <strong>{{ loan.title }}</strong>
+                                    {% if loan.isbn %}<br><small class="text-muted">{{ loan.isbn }}</small>{% endif %}
+                                </td>
+                                <td>{{ loan.loan_date.split(' ')[0] if loan.loan_date else 'N/A' }}</td>
+                                <td>{{ loan.due_date.split(' ')[0] if loan.due_date else 'N/A' }}</td>
+                                <td>
+                                    {% if loan.status == 'active' %}
+                                    <span class="badge bg-primary">Active</span>
+                                    {% elif loan.status == 'returned' %}
+                                    <span class="badge bg-success">Returned</span>
+                                    {% elif loan.status == 'overdue' %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">{{ loan.status.title() }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center">
+                    <a href="{{ url_for('loans.index') }}" class="btn btn-sm btn-outline-primary">
+                        View All Loans
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Active Reservations -->
+        {% if profile.active_reservations %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-clock"></i> Active Reservations</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Reserved Date</th>
+                                <th>Expires</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for reservation in profile.active_reservations %}
+                            <tr>
+                                <td>
+                                    <strong>{{ reservation.title }}</strong>
+                                    {% if reservation.isbn %}<br><small class="text-muted">{{ reservation.isbn }}</small>{% endif %}
+                                </td>
+                                <td>{{ reservation.reservation_date.split(' ')[0] if reservation.reservation_date else 'N/A' }}</td>
+                                <td>{{ reservation.expiry_date.split(' ')[0] if reservation.expiry_date else 'N/A' }}</td>
+                                <td>
+                                    <span class="badge bg-warning">{{ reservation.status.title() }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Statistics Sidebar -->
+    <div class="col-md-4">
+        <!-- Statistics Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-bar"></i> My Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3 text-center">
+                    <h3 class="text-primary">{{ profile.statistics.total_loans or 0 }}</h3>
+                    <small class="text-muted">Total Books Borrowed</small>
+                </div>
+                <div class="mb-3 text-center">
+                    <h3 class="text-info">{{ profile.statistics.active_loans or 0 }}</h3>
+                    <small class="text-muted">Currently Borrowed</small>
+                </div>
+                {% if profile.statistics.overdue_loans and profile.statistics.overdue_loans > 0 %}
+                <div class="mb-3 text-center">
+                    <h3 class="text-danger">{{ profile.statistics.overdue_loans }}</h3>
+                    <small class="text-muted">Overdue Books</small>
+                </div>
+                {% endif %}
+                {% if profile.statistics.total_fines and profile.statistics.total_fines > 0 %}
+                <div class="mb-3 text-center">
+                    <h3 class="text-warning">${{ "%.2f"|format(profile.statistics.total_fines) }}</h3>
+                    <small class="text-muted">Outstanding Fines</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Unpaid Fines -->
+        {% if profile.unpaid_fines %}
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Unpaid Fines</h5>
+            </div>
+            <div class="card-body">
+                {% for fine in profile.unpaid_fines %}
+                <div class="mb-2 pb-2 border-bottom">
+                    <div><strong>${{ "%.2f"|format(fine.amount) }}</strong></div>
+                    <div><small>{{ fine.reason }}</small></div>
+                    {% if fine.title %}
+                    <div><small class="text-muted">Book: {{ fine.title }}</small></div>
+                    {% endif %}
+                    <div><small class="text-muted">Date: {{ fine.date_issued.split(' ')[0] if fine.date_issued else 'N/A' }}</small></div>
+                </div>
+                {% endfor %}
+                <div class="text-center mt-3">
+                    <button type="button" class="btn btn-sm btn-warning" onclick="alert('Payment feature coming soon!')">
+                        <i class="fas fa-credit-card"></i> Pay Fines
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('books.index') }}" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Browse Books
+                    </a>
+                    <a href="{{ url_for('loans.index') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-calendar-alt"></i> My Loans
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" onclick="alert('Recommendations feature coming soon!')">
+                        <i class="fas fa-thumbs-up"></i> Recommendations
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
