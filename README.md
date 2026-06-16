@@ -1,10 +1,3 @@
-# Quick Start Guide
-
-A simple **Library Management System** built with Python (Flask) and SQLite.  
-This system allows administrators and librarians to manage, borrow, and track library books efficiently.
-
----
-
 ## Getting Started
 
 ### 1. Activate Virtual Environment
